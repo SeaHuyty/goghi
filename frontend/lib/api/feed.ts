@@ -1,7 +1,7 @@
 import "server-only";
-import type { Author, FeedPost, Profile } from "../types";
+import type { Author, CommentWithAuthor, FeedPost, Profile } from "../types";
 import { listFollowers, listFollowing, followerAsAuthor } from "./follows";
-import { listLikes, listPosts, listPostsByUser } from "./posts";
+import { listLikes, listPosts, listPostsByUser, listComments } from "./posts";
 import { getCurrentUserId } from "./session";
 import { getUser, toAuthor } from "./users";
 
@@ -51,4 +51,19 @@ export async function getSuggestions(): Promise<Author[]> {
   const [followers, following] = await Promise.all([listFollowers(me), listFollowing(me)]);
   const followed = new Set(following.map((f) => f.user_id));
   return followers.filter((f) => !followed.has(f.follower_id)).map(followerAsAuthor).slice(0, 5);
+}
+
+export async function getComments(postId: string, page=0): Promise<CommentWithAuthor[]> {
+  const comments = await listComments(postId, page);
+  const authorIds = [...new Set(comments.map((c) => c.user_id))];
+  const authors = new Map<string, Author>(
+    await Promise.all(
+      authorIds.map(async (id) => {
+        const user = await getUser(id).catch(() => null);
+        return [id, user ? toAuthor(user) : { id, ...UNKNOWN }] as const;
+      }),
+    ),
+  );
+
+  return comments.map((c) => ({ ...c, author: authors.get(c.user_id)! }));
 }

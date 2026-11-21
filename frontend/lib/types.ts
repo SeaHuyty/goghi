@@ -69,3 +69,5 @@ export type Profile = {
   follower_count: number;
   following_count: number;
 };
+
+export type CommentWithAuthor = Comment & { author: Author };
