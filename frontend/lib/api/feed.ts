@@ -22,7 +22,7 @@ export async function getFeed(page = 0): Promise<FeedPost[]> {
     ),
   );
 
-  // One request per post to know if I liked it. TODO: a `liked_by_me` field on GET /posts would remove this.
+  // One request per post to know if I liked it.
   const liked = await Promise.all(
     posts.map((p) =>
       listLikes(p.id)
