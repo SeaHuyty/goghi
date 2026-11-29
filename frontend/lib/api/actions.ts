@@ -1,12 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { Message } from "../types";
+import type { CommentWithAuthor, Message } from "../types";
+import { getReplies } from "./feed";
 import { follow } from "./follows";
 import { openConversation, postMessage } from "./messages";
 import { createComment, likePost, unlikePost, createPost } from "./posts";
-import { getCurrentUserId } from "./session";
-import { getUser } from "./users";
+import { getCurrentUser, getCurrentUserId } from "./session";
+import { getUser, toAuthor } from "./users";
 import { ApiError } from "./http";
 
 export async function setLiked(postId: string, liked: boolean) {
@@ -39,8 +40,14 @@ export async function sendMessage(conversationId: string, content: string): Prom
   return postMessage(conversationId, await getCurrentUserId(), content.trim());
 }
 
-export async function addComment(postId: string, content: string) {
-  await createComment(postId, await getCurrentUserId(), content.trim());
+export async function addComment(postId: string, content: string, parentId?: string): Promise<CommentWithAuthor> {
+  const me = await getCurrentUser();
+  const comment = await createComment(postId, me.id, content.trim(), parentId);
   revalidatePath("/");
   revalidatePath(`/post/${postId}`);
+  return { ...comment, author: toAuthor(me) };
+}
+
+export async function loadReplies(commentId: string): Promise<CommentWithAuthor[]> {
+  return getReplies(commentId);
 }

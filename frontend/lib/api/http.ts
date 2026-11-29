@@ -15,7 +15,6 @@ export class ApiError extends Error {
 
 type Options = { method?: string; body?: unknown };
 
-/** Fetch JSON from one of the Go services. Throws ApiError on non-2xx. 204 resolves to undefined. */
 export async function request<T>(base: string, path: string, { method = "GET", body }: Options = {}): Promise<T> {
   const res = await fetch(`${base}${path}`, {
     method,

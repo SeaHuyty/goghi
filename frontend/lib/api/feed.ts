@@ -1,17 +1,15 @@
 import "server-only";
-import type { Author, CommentWithAuthor, FeedPost, Profile } from "../types";
+import type { Author, Comment, CommentWithAuthor, FeedPost, Profile } from "../types";
 import { listFollowers, listFollowing, followerAsAuthor } from "./follows";
-import { listLikes, listPosts, listPostsByUser, listComments } from "./posts";
+import { listLikes, listPosts, listPostsByUser, listComments, listReplies } from "./posts";
 import { getCurrentUserId } from "./session";
 import { getUser, toAuthor } from "./users";
 
 const UNKNOWN: Omit<Author, "id"> = { name: "Unknown user", image_url: null };
 
-/** Home feed: posts from post-service joined with their authors from user-service. */
 export async function getFeed(page = 0): Promise<FeedPost[]> {
   const [me, posts] = await Promise.all([getCurrentUserId(), listPosts(page)]);
 
-  // post-service only knows user_id, so resolve each distinct author once.
   const authorIds = [...new Set(posts.map((p) => p.user_id))];
   const authors = new Map<string, Author>(
     await Promise.all(
@@ -22,7 +20,6 @@ export async function getFeed(page = 0): Promise<FeedPost[]> {
     ),
   );
 
-  // One request per post to know if I liked it.
   const liked = await Promise.all(
     posts.map((p) =>
       listLikes(p.id)
@@ -53,8 +50,15 @@ export async function getSuggestions(): Promise<Author[]> {
   return followers.filter((f) => !followed.has(f.follower_id)).map(followerAsAuthor).slice(0, 5);
 }
 
-export async function getComments(postId: string, page=0): Promise<CommentWithAuthor[]> {
-  const comments = await listComments(postId, page);
+export async function getComments(postId: string, page = 0): Promise<CommentWithAuthor[]> {
+  return withAuthors(await listComments(postId, page));
+}
+
+export async function getReplies(commentId: string, page = 0): Promise<CommentWithAuthor[]> {
+  return withAuthors(await listReplies(commentId, page));
+}
+
+async function withAuthors(comments: Comment[]): Promise<CommentWithAuthor[]> {
   const authorIds = [...new Set(comments.map((c) => c.user_id))];
   const authors = new Map<string, Author>(
     await Promise.all(

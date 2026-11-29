@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Logo } from "@/components/ui/Logo";
-import { NavLinks } from "./NavLinks";
+import { NavLinks, NavLinksView } from "./NavLinks";
 
 export function Header() {
   return (
@@ -12,7 +13,9 @@ export function Header() {
             goghi
           </span>
         </Link>
-        <NavLinks />
+        <Suspense fallback={<NavLinksView pathname={null} />}>
+          <NavLinks />
+        </Suspense>
       </div>
     </header>
   );

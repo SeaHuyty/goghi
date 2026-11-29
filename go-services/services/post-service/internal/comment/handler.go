@@ -18,7 +18,21 @@ func NewHandler(svc *Service) *Handler {
 func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("POST /post/{id}/comments", h.Add)
 	mux.HandleFunc("GET /post/{id}/comments", h.List)
+	mux.HandleFunc("GET /comments/{id}/replies", h.ListReplies)
 	mux.HandleFunc("DELETE /comments/{id}", h.Delete)
+}
+
+func (h *Handler) ListReplies(w http.ResponseWriter, r *http.Request) {
+	page, ok := common.PageParam(w, r)
+	if !ok {
+		return
+	}
+	replies, err := h.svc.ListReplies(r.Context(), r.PathValue("id"), page)
+	if err != nil {
+		common.WriteServiceError(w, err)
+		return
+	}
+	jsonutil.WriteJSON(w, http.StatusOK, replies)
 }
 
 func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
