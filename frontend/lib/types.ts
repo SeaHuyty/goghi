@@ -35,6 +35,8 @@ export type Comment = {
   post_id: string;
   user_id: string;
   content: string;
+  parent_id: string | null;
+  reply_count: number;
   created_at: string;
 };
 
@@ -48,7 +50,7 @@ export type Like = {
 // user-service
 export type Follow = {
   id: string;
-  user_id: string; // the user being followed
+  user_id: string;
   follower_id: string;
   created_at: string;
 };

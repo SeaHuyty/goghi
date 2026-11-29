@@ -32,11 +32,17 @@ export async function listComments(postId: string, page = 0): Promise<Comment[]>
   return orEmpty(await request<Comment[] | null>(POST_SERVICE, `/post/${postId}/comments?page=${page}`));
 }
 
-export function createComment(postId: string, userId: string, content: string) {
+export function createComment(postId: string, userId: string, content: string, parentId?: string) {
   return request<Comment>(POST_SERVICE, `/post/${postId}/comments`, {
     method: "POST",
-    body: { user_id: userId, content },
+    body: { user_id: userId, content, ...(parentId ? { parent_id: parentId } : {}) },
   });
+}
+
+export async function listReplies(commentId: string, page = 0): Promise<Comment[]> {
+  return orEmpty(
+    await request<Comment[] | null>(POST_SERVICE, `/comments/${encodeURIComponent(commentId)}/replies?page=${page}`),
+  );
 }
 
 export function createPost(userId: string, caption: string, imageUrls: string[] = []) {

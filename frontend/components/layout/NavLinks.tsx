@@ -11,12 +11,14 @@ const links = [
 ];
 
 export function NavLinks() {
-  const pathname = usePathname();
+  return <NavLinksView pathname={usePathname()} />;
+}
 
+export function NavLinksView({ pathname }: { pathname: string | null }) {
   return (
     <nav aria-label="Main" className="flex items-center gap-1 rounded-full bg-background/70 p-1">
       {links.map(({ href, label, Icon }) => {
-        const active = href === "/" ? pathname === "/" : pathname.startsWith(href);
+        const active = pathname !== null && (href === "/" ? pathname === "/" : pathname.startsWith(href));
         return (
           <Link
             key={href}

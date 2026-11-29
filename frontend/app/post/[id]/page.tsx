@@ -2,13 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { CommentForm } from "@/components/feed/CommentForm";
-import { CommentList } from "@/components/feed/CommentList";
+import { CommentsSection } from "@/components/feed/CommentsSection";
 import { Header } from "@/components/layout/Header";
 import { getComments } from "@/lib/api/feed";
 import { ApiError } from "@/lib/api/http";
 
-async function CommentsLoader({ postId }: { postId: string }) {
+async function CommentsLoader({ params }: { params: PageProps<"/post/[id]">["params"] }) {
+  const { id: postId } = await params;
   await connection();
   let comments;
   try {
@@ -18,12 +18,7 @@ async function CommentsLoader({ postId }: { postId: string }) {
     throw e;
   }
 
-  return (
-    <div className="flex flex-col gap-5">
-      <CommentList comments={comments} />
-      <CommentForm postId={postId} />
-    </div>
-  );
+  return <CommentsSection postId={postId} comments={comments} />;
 }
 
 function CommentsSkeleton() {
@@ -39,9 +34,7 @@ function CommentsSkeleton() {
   );
 }
 
-export default async function CommentsPage(props: PageProps<"/post/[id]">) {
-  const { id } = await props.params;
-
+export default function CommentsPage(props: PageProps<"/post/[id]">) {
   return (
     <>
       <Header />
@@ -54,7 +47,7 @@ export default async function CommentsPage(props: PageProps<"/post/[id]">) {
             </Link>
           </div>
           <Suspense fallback={<CommentsSkeleton />}>
-            <CommentsLoader postId={id} />
+            <CommentsLoader params={props.params} />
           </Suspense>
         </div>
       </main>
