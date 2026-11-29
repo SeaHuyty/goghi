@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HomeIcon, UserIcon } from "@/components/ui/Icons";
+import { HomeIcon, SendIcon, UserIcon } from "@/components/ui/Icons";
 
 const links = [
   { href: "/", label: "Home", Icon: HomeIcon },
+  { href: "/messages", label: "Messages", Icon: SendIcon },
   { href: "/profile", label: "Profile", Icon: UserIcon },
 ];
 

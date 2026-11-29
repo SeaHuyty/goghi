@@ -2,6 +2,7 @@ import "server-only";
 
 export const POST_SERVICE = process.env.POST_SERVICE_URL ?? "http://localhost:8081";
 export const USER_SERVICE = process.env.USER_SERVICE_URL ?? "http://localhost:8082";
+export const MESSAGE_SERVICE = process.env.MESSAGE_SERVICE_URL ?? "http://localhost:8083";
 
 export class ApiError extends Error {
   constructor(
