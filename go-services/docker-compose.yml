@@ -58,7 +58,38 @@ services:
     depends_on:
       postgres-user-service:
         condition: service_healthy
-  
+
+  postgres-message-service:
+    image: postgres:16-alpine
+    container_name: postgres-message-service
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=messageservice001
+      - POSTGRES_DB=message_service_db
+    ports:
+      - "5434:5432"
+    volumes:
+      - ./services/message-service/internal/database/migrations:/docker-entrypoint-initdb.d
+      - pgdata_message-service:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d message_service_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  message-service:
+    build:
+      context: .
+      dockerfile: services/message-service/Dockerfile
+    ports:
+      - "8083:8083"
+    environment:
+      - DATABASE_URL=postgres://postgres:messageservice001@postgres-message-service:5432/message_service_db?sslmode=disable
+    depends_on:
+      postgres-message-service:
+        condition: service_healthy
+
 volumes:
   pgdata_post-service:
   pgdata_user-service:
+  pgdata_message-service:

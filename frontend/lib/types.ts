@@ -53,6 +53,26 @@ export type Follow = {
   created_at: string;
 };
 
+// message-service
+export type Message = {
+  id: string;
+  conversation_id: string;
+  sender_id: string;
+  content: string;
+  created_at: string;
+  read_at: string | null;
+};
+
+export type Conversation = {
+  id: string;
+  user_ids: [string, string];
+  other_user_id: string;
+  last_message: Pick<Message, "id" | "sender_id" | "content" | "created_at"> | null;
+  unread_count: number;
+  created_at: string;
+  last_message_at: string;
+};
+
 // ---- Frontend view models ---------------------------------------------------------
 
 export type Author = Pick<User, "id" | "name" | "image_url">;
@@ -71,3 +91,5 @@ export type Profile = {
 };
 
 export type CommentWithAuthor = Comment & { author: Author };
+
+export type ConversationWithUser = Conversation & { other: Author };

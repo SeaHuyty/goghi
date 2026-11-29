@@ -43,3 +43,14 @@ export const LayersIcon = ({ className = "size-5" }: P) => (
     <path d="M16 5.5A2.5 2.5 0 0 0 13.5 3H6a3 3 0 0 0-3 3v7.5A2.5 2.5 0 0 0 5.5 16" />
   </svg>
 );
+export const SendIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M21.5 2.5 10.8 13.2" />
+    <path d="m21.5 2.5-6.8 19-3.9-8.3-8.3-3.9 19-6.8Z" />
+  </svg>
+);
+export const BackIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M15 5l-7 7 7 7" />
+  </svg>
+);
