@@ -1,6 +1,6 @@
 import "server-only";
 import type { Comment, Like, Post } from "../types";
-import { POST_SERVICE, request } from "./http";
+import { ApiError, POST_SERVICE, request } from "./http";
 
 // Go encodes empty slices as `null` in some places; always hand back arrays.
 const orEmpty = <T>(v: T[] | null): T[] => v ?? [];
@@ -43,6 +43,15 @@ export async function listReplies(commentId: string, page = 0): Promise<Comment[
   return orEmpty(
     await request<Comment[] | null>(POST_SERVICE, `/comments/${encodeURIComponent(commentId)}/replies?page=${page}`),
   );
+}
+
+// Not using request(): it only sends JSON. fetch sets the multipart Content-Type for FormData itself.
+export async function uploadFile(file: File): Promise<string> {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(`${POST_SERVICE}/uploads`, { method: "POST", body, cache: "no-store" });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  return ((await res.json()) as { url: string }).url;
 }
 
 export function createPost(userId: string, caption: string, imageUrls: string[] = []) {

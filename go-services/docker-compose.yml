@@ -25,6 +25,10 @@ services:
       - "8081:8081"
     environment:
       - DATABASE_URL=postgres://postgres:postservice001@postgres-post-service:5432/post_service_db?sslmode=disable
+      - UPLOAD_DIR=/data/uploads
+      - PUBLIC_BASE_URL=http://localhost:8081
+    volumes:
+      - uploads_post-service:/data/uploads
     depends_on:
       postgres-post-service:
         condition: service_healthy
@@ -90,6 +94,7 @@ services:
         condition: service_healthy
 
 volumes:
+  uploads_post-service:
   pgdata_post-service:
   pgdata_user-service:
   pgdata_message-service:
