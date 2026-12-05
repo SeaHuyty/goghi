@@ -1,8 +1,14 @@
-import type { Metadata } from "next";
-import { Kantumruy_Pro } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Archivo_Black, Kantumruy_Pro, Space_Grotesk, Space_Mono } from "next/font/google";
 import "./globals.css";
 
-// Khmer + Latin support; variable font so every weight is available.
+// Body text: a geometric grotesk with a retro feel.
+const grotesk = Space_Grotesk({ variable: "--font-grotesk", subsets: ["latin"], display: "swap" });
+// Headings and the logo: heavy, poster-style display face.
+const display = Archivo_Black({ variable: "--font-display-face", weight: "400", subsets: ["latin"], display: "swap" });
+// Counters and timestamps: typewriter mono.
+const mono = Space_Mono({ variable: "--font-retro-mono", weight: ["400", "700"], subsets: ["latin"], display: "swap" });
+// Khmer + Latin fallback so Khmer captions still render nicely.
 const kantumruy = Kantumruy_Pro({
   variable: "--font-kantumruy",
   subsets: ["khmer", "latin"],
@@ -15,9 +21,16 @@ export const metadata: Metadata = {
   description: "Share moments with the people you follow.",
 };
 
+export const viewport: Viewport = {
+  themeColor: "#ffd23f",
+};
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${kantumruy.variable} h-full antialiased`}>
+    <html
+      lang="en"
+      className={`${grotesk.variable} ${display.variable} ${mono.variable} ${kantumruy.variable} h-full antialiased`}
+    >
       <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );

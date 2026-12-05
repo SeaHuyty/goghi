@@ -25,10 +25,10 @@ export function CommentItem({
     <div className="flex items-start gap-3">
       <Avatar author={comment.author} size="sm" />
       <div className="min-w-0 flex-1">
-        <div className="rounded-2xl bg-background px-4 py-2.5">
+        <div className="rounded-xl border-2 border-ink bg-paper px-3.5 py-2.5">
           <div className="flex items-baseline gap-2 leading-tight">
-            <p className="truncate text-sm font-semibold">{comment.author.name}</p>
-            <time dateTime={comment.created_at} className="shrink-0 text-xs text-muted" suppressHydrationWarning>
+            <p className="truncate text-sm font-bold">{comment.author.name}</p>
+            <time dateTime={comment.created_at} className="shrink-0 font-mono text-xs text-muted" suppressHydrationWarning>
               {timeAgo(comment.created_at)}
             </time>
           </div>
@@ -40,7 +40,7 @@ export function CommentItem({
           <button
             type="button"
             onClick={() => onReply(comment)}
-            className="ml-4 mt-1 text-xs font-semibold text-muted transition-colors hover:text-foreground"
+            className="ml-3 mt-1 text-xs font-bold text-muted underline-offset-2 transition-colors hover:text-foreground hover:underline"
           >
             Reply
           </button>

@@ -140,7 +140,7 @@ export function ChatThread({
           <div className="grid h-full place-items-center text-center">
             <div>
               <Avatar author={other} size="xl" />
-              <p className="mt-3 font-semibold">Say hi to {other.name}</p>
+              <p className="mt-3 font-display text-lg">Say hi to {other.name}</p>
               <p className="mt-1 text-sm text-muted">Messages are only visible to the two of you.</p>
             </div>
           </div>
@@ -155,7 +155,7 @@ export function ChatThread({
               return (
                 <li key={m.id} className="flex flex-col">
                   {newDay && (
-                    <p className="my-3 text-center text-xs font-medium text-muted" suppressHydrationWarning>
+                    <p className="my-3 self-center rounded-full border-2 border-ink bg-card px-3 py-0.5 font-mono text-[11px] font-bold uppercase tracking-wide" suppressHydrationWarning>
                       {dayLabel(m.created_at)}
                     </p>
                   )}
@@ -166,9 +166,9 @@ export function ChatThread({
                       </span>
                     )}
                     <div
-                      className={`max-w-[78%] whitespace-pre-line break-words rounded-3xl px-4 py-2 text-sm leading-relaxed ${
-                        mine ? "bg-brand text-brand-ink" : "bg-background ring-1 ring-border"
-                      } ${mine && lastInRun ? "rounded-br-md" : ""} ${!mine && lastInRun ? "rounded-bl-md" : ""} ${
+                      className={`max-w-[78%] whitespace-pre-line break-words rounded-2xl border-2 border-ink px-4 py-2 text-sm leading-relaxed ${
+                        mine ? "bg-retro-yellow" : "bg-card"
+                      } ${lastInRun ? "shadow-brut-sm" : ""} ${mine && lastInRun ? "rounded-br-sm" : ""} ${!mine && lastInRun ? "rounded-bl-sm" : ""} ${
                         m.status === "sending" ? "opacity-60" : ""
                       }`}
                     >
@@ -187,7 +187,7 @@ export function ChatThread({
                     lastInRun && (
                       <time
                         dateTime={m.created_at}
-                        className={`mb-2 mt-1 text-[11px] text-muted ${mine ? "self-end pr-1" : "pl-11"}`}
+                        className={`mb-2 mt-1.5 font-mono text-[11px] text-muted ${mine ? "self-end pr-1" : "pl-11"}`}
                         suppressHydrationWarning
                       >
                         {m.status === "sending" ? "Sending…" : clock(m.created_at)}
@@ -201,8 +201,8 @@ export function ChatThread({
         )}
       </div>
 
-      <form onSubmit={onSubmit} className="border-t border-border p-3">
-        <div className="flex items-center gap-2 rounded-full bg-background pl-4 pr-1.5 ring-1 ring-transparent transition-shadow focus-within:bg-card focus-within:ring-foreground/40">
+      <form onSubmit={onSubmit} className="border-t-[length:var(--stroke)] border-ink bg-paper p-3">
+        <div className="nb-input flex items-center gap-2 py-1 pl-3.5 pr-1">
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -216,7 +216,7 @@ export function ChatThread({
             type="submit"
             disabled={!text.trim()}
             aria-label="Send"
-            className="grid size-9 place-items-center rounded-full bg-foreground text-background transition-opacity hover:opacity-80 disabled:opacity-25"
+            className="nb-btn nb-btn-primary size-9"
           >
             <SendIcon className="size-4" />
           </button>

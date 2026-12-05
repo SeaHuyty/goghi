@@ -16,7 +16,7 @@ async function ProfileLoader() {
     <div className="flex flex-col gap-6">
       <ProfileHeader profile={profile} />
       <section aria-label="Posts">
-        <h2 className="mb-3 px-1 text-base font-bold tracking-tight">Posts</h2>
+        <h2 className="mb-3 px-1 text-lg">Posts</h2>
         <PostGrid posts={profile.posts} />
       </section>
     </div>
@@ -25,11 +25,11 @@ async function ProfileLoader() {
 
 function ProfileSkeleton() {
   return (
-    <div className="animate-pulse space-y-6" aria-busy="true" aria-label="Loading profile">
-      <div className="h-72 rounded-[28px] bg-card shadow-card ring-1 ring-border" />
+    <div className="space-y-6" aria-busy="true" aria-label="Loading profile">
+      <div className="nb-skeleton h-72" />
       <div className="grid grid-cols-3 gap-3">
         {[0, 1, 2].map((i) => (
-          <div key={i} className="aspect-square rounded-3xl bg-border" />
+          <div key={i} className="nb-skeleton aspect-square" />
         ))}
       </div>
     </div>
@@ -40,7 +40,7 @@ export default function ProfilePage() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-6">
+      <main className="mx-auto w-full max-w-3xl px-4 pb-28 pt-6 sm:pb-16">
         <Suspense fallback={<ProfileSkeleton />}>
           <ProfileLoader />
         </Suspense>

@@ -27,7 +27,7 @@ export function StartChatButton({ userId }: { userId: string }) {
       type="button"
       onClick={onClick}
       disabled={pending}
-      className="rounded-full bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-80 disabled:opacity-40"
+      className="nb-btn nb-btn-primary px-3 py-1 text-xs"
     >
       {pending ? "Opening…" : failed ? "Try again" : "Message"}
     </button>

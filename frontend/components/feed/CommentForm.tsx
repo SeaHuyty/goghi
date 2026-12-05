@@ -42,14 +42,14 @@ export function CommentForm({
       {replyTo && (
         <div className="flex items-center gap-2 px-4 text-xs text-muted">
           <span className="truncate">
-            Replying to <span className="font-semibold text-foreground">{replyTo.name}</span>
+            Replying to <span className="font-bold text-foreground">{replyTo.name}</span>
           </span>
-          <button type="button" onClick={onCancelReply} className="font-semibold hover:text-foreground">
+          <button type="button" onClick={onCancelReply} className="font-bold underline hover:text-foreground">
             Cancel
           </button>
         </div>
       )}
-      <form onSubmit={onSubmit} className="flex items-center gap-2 rounded-full bg-background pl-4 pr-1.5 ring-1 ring-transparent transition-shadow focus-within:bg-card focus-within:ring-foreground/40">
+      <form onSubmit={onSubmit} className="nb-input flex items-center gap-2 py-1 pl-3.5 pr-1">
         <input
           value={text}
           onChange={(e) => setText(e.target.value)}
@@ -67,9 +67,9 @@ export function CommentForm({
         <button
           type="submit"
           disabled={!text.trim() || pending}
-          className="rounded-full bg-foreground px-4 py-1.5 text-sm font-semibold text-background transition-opacity hover:opacity-80 disabled:opacity-25"
+          className="nb-btn nb-btn-primary px-3.5 py-1 text-sm"
         >
-          {replyTo ? "Reply" : "Post"}
+          {pending ? "…" : replyTo ? "Reply" : "Post"}
         </button>
       </form>
     </div>

@@ -1,6 +1,6 @@
 import "server-only";
 import type { Comment, Like, Post } from "../types";
-import { POST_SERVICE, request } from "./http";
+import { ApiError, POST_SERVICE, request } from "./http";
 
 // Go encodes empty slices as `null` in some places; always hand back arrays.
 const orEmpty = <T>(v: T[] | null): T[] => v ?? [];
@@ -9,6 +9,16 @@ const withImages = (p: Post): Post => ({ ...p, images: p.images ?? [] });
 export async function listPosts(page = 0): Promise<Post[]> {
   const posts = orEmpty(await request<Post[] | null>(POST_SERVICE, `/posts?page=${page}`));
   return posts.map(withImages);
+}
+
+/** Resolves to null when the post doesn't exist. */
+export async function getPost(postId: string): Promise<Post | null> {
+  try {
+    return withImages(await request<Post>(POST_SERVICE, `/post/${encodeURIComponent(postId)}`));
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 400 || e.status === 500)) return null;
+    throw e;
+  }
 }
 
 export async function listPostsByUser(userId: string, page = 0): Promise<Post[]> {

@@ -1,4 +1,5 @@
 import type { CommentWithAuthor } from "@/lib/types";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { CommentItem } from "./CommentItem";
 
 export type ThreadState = {
@@ -20,10 +21,9 @@ export function CommentList({
 }) {
   if (comments.length === 0) {
     return (
-      <div className="py-8 text-center">
-        <p className="font-semibold">No comments yet</p>
-        <p className="mt-1 text-sm text-muted">Be the first to say something.</p>
-      </div>
+      <EmptyState doodle="reading" title="No comments yet" compact>
+        Be the first to say something.
+      </EmptyState>
     );
   }
 
@@ -45,9 +45,9 @@ export function CommentList({
                   onClick={() => onToggleReplies(c.id)}
                   disabled={loading}
                   aria-expanded={open}
-                  className="flex items-center gap-2 py-1 text-xs font-semibold text-muted transition-colors hover:text-foreground disabled:opacity-60"
+                  className="flex items-center gap-2 py-1 text-xs font-bold text-muted transition-colors hover:text-foreground disabled:opacity-60"
                 >
-                  <span className="h-px w-6 bg-border" aria-hidden />
+                  <span className="h-0.5 w-6 bg-ink" aria-hidden />
                   {loading ? "Loading…" : open ? "Hide replies" : `View ${count} ${count === 1 ? "reply" : "replies"}`}
                 </button>
 

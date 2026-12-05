@@ -24,11 +24,9 @@ export function FollowButton({ userId }: { userId: string }) {
       type="button"
       onClick={onClick}
       aria-pressed={following}
-      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-opacity hover:opacity-80 ${
-        following ? "bg-background text-muted ring-1 ring-border" : "bg-foreground text-background"
-      }`}
+      className={`nb-btn px-3 py-1 text-xs ${following ? "bg-paper text-muted" : "nb-btn-cyan"}`}
     >
-      {following ? "Following" : "Follow"}
+      {following ? "Following ✓" : "Follow"}
     </button>
   );
 }

@@ -5,7 +5,7 @@ import { Avatar } from "@/components/ui/Avatar";
 
 export function InboxList({ conversations, me }: { conversations: ConversationWithUser[]; me: string }) {
   return (
-    <ul className="-mx-2 flex flex-col">
+    <ul className="flex flex-col gap-2.5">
       {conversations.map((c) => {
         const unread = c.unread_count > 0;
         const last = c.last_message;
@@ -14,13 +14,13 @@ export function InboxList({ conversations, me }: { conversations: ConversationWi
           <li key={c.id}>
             <Link
               href={`/messages/${c.id}`}
-              className="flex items-center gap-3 rounded-2xl px-2 py-2.5 transition-colors hover:bg-background"
+              className={`flex items-center gap-3 rounded-xl border-[length:var(--stroke)] border-ink px-3 py-2.5 transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-sm ${unread ? "bg-retro-yellow/40" : "bg-card"}`}
             >
               <Avatar author={c.other} />
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="flex items-baseline gap-2">
                   <p className={`truncate text-sm ${unread ? "font-bold" : "font-semibold"}`}>{c.other.name}</p>
-                  <time dateTime={c.last_message_at} className="ml-auto shrink-0 text-xs text-muted">
+                  <time dateTime={c.last_message_at} className="ml-auto shrink-0 font-mono text-xs text-muted" suppressHydrationWarning>
                     {timeAgo(c.last_message_at)}
                   </time>
                 </div>
@@ -30,7 +30,7 @@ export function InboxList({ conversations, me }: { conversations: ConversationWi
               </div>
               {unread && (
                 <span
-                  className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-brand px-1.5 text-[11px] font-bold text-brand-ink"
+                  className="grid h-6 min-w-6 shrink-0 place-items-center rounded-full border-2 border-ink bg-retro-pink px-1.5 font-mono text-[11px] font-bold"
                   aria-label={`${c.unread_count} unread`}
                 >
                   {c.unread_count}
