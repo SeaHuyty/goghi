@@ -5,13 +5,15 @@ import { usePathname } from "next/navigation";
 import { HomeIcon, SendIcon, UserIcon } from "@/components/ui/Icons";
 
 const links = [
-  { href: "/", label: "Home", Icon: HomeIcon, color: "bg-retro-yellow" },
-  { href: "/messages", label: "Messages", Icon: SendIcon, color: "bg-retro-cyan" },
-  { href: "/profile", label: "Profile", Icon: UserIcon, color: "bg-retro-pink" },
+  { href: "/", label: "Feed", Icon: HomeIcon },
+  { href: "/messages", label: "Messages", Icon: SendIcon },
+  { href: "/profile", label: "Profile", Icon: UserIcon },
 ];
 
+// A post page belongs to the feed, so "Feed" stays highlighted there.
 const isActive = (pathname: string | null, href: string) =>
-  pathname !== null && (href === "/" ? pathname === "/" : pathname.startsWith(href));
+  pathname !== null &&
+  (href === "/" ? pathname === "/" || pathname.startsWith("/post/") : pathname.startsWith(href));
 
 export function NavLinks() {
   return <NavLinksView pathname={usePathname()} />;
@@ -21,16 +23,16 @@ export function NavLinks() {
 export function NavLinksView({ pathname }: { pathname: string | null }) {
   return (
     <nav aria-label="Main" className="hidden items-center gap-2 sm:flex">
-      {links.map(({ href, label, Icon, color }) => {
+      {links.map(({ href, label, Icon }) => {
         const active = isActive(pathname, href);
         return (
           <Link
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`nb-btn px-3.5 py-1.5 text-sm ${active ? color : "bg-card"}`}
+            className={`nb-btn px-3.5 py-1.5 text-xs ${active ? "nb-btn-ink" : ""}`}
           >
-            <Icon className="size-[18px]" />
+            <Icon className="size-4" />
             {label}
           </Link>
         );
@@ -39,24 +41,24 @@ export function NavLinksView({ pathname }: { pathname: string | null }) {
   );
 }
 
-/** Bottom tab bar for phones. */
+/** Bottom tab bar for phones: a black strip, the active tab is a white pill. */
 export function MobileTabBar() {
   const pathname = usePathname();
   return (
     <nav
       aria-label="Main"
-      className="fixed inset-x-3 bottom-3 z-30 grid grid-cols-3 gap-2 rounded-[var(--radius)] border-[length:var(--stroke)] border-ink bg-card p-2 shadow-brut sm:hidden"
+      className="nb-ink on-ink fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-2 border-t-[length:var(--stroke)] border-ink px-3 pt-2 sm:hidden"
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
-      {links.map(({ href, label, Icon, color }) => {
+      {links.map(({ href, label, Icon }) => {
         const active = isActive(pathname, href);
         return (
           <Link
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={`flex flex-col items-center gap-0.5 rounded-lg border-[length:var(--stroke)] py-1.5 text-[11px] font-bold transition-colors ${
-              active ? `${color} border-ink` : "border-transparent text-muted"
+            className={`flex flex-col items-center gap-0.5 rounded-full border-2 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wide ${
+              active ? "border-white bg-white text-ink" : "border-transparent text-grey-300"
             }`}
           >
             <Icon className="size-5" />

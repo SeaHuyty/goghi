@@ -10,9 +10,13 @@ type Props = {
   initialLiked: boolean;
   initialCount: number;
   commentCount: number;
+  /** On the post page the comment button jumps to the comments below instead of opening the page. */
+  detail?: boolean;
 };
 
-export function PostActions({ postId, initialLiked, initialCount, commentCount }: Props) {
+const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
+
+export function PostActions({ postId, initialLiked, initialCount, commentCount, detail = false }: Props) {
   const [liked, setLikedState] = useState(initialLiked);
   const [count, setCount] = useState(initialCount);
   const [pop, setPop] = useState(0);
@@ -52,21 +56,31 @@ export function PostActions({ postId, initialLiked, initialCount, commentCount }
         type="button"
         onClick={toggleLike}
         aria-pressed={liked}
-        aria-label={liked ? "Unlike" : "Like"}
-        className={`nb-btn px-3 py-1.5 text-sm ${liked ? "nb-btn-pink" : ""}`}
+        className={`nb-btn px-3 py-1.5 text-xs ${liked ? "nb-btn-ink" : ""}`}
       >
-        <HeartIcon key={pop} filled={liked} className={`size-5 ${pop ? "nb-pop" : ""}`} />
-        <span className="font-mono">{count.toLocaleString()}</span>
+        <HeartIcon key={pop} filled={liked} className={`size-[18px] ${pop ? "nb-pop" : ""}`} />
+        <span className="sr-only">Like, </span>
+        <span>{plural(count, "like", "likes")}</span>
       </button>
 
-      <Link href={`/post/${postId}`} aria-label={`${commentCount} comments`} className="nb-btn px-3 py-1.5 text-sm">
-        <CommentIcon />
-        <span className="font-mono">{commentCount.toLocaleString()}</span>
-      </Link>
+      {detail ? (
+        <a href="#comments" className="nb-btn px-3 py-1.5 text-xs">
+          <CommentIcon className="size-[18px]" />
+          <span>{plural(commentCount, "comment", "comments")}</span>
+        </a>
+      ) : (
+        <Link href={`/post/${postId}#comments`} className="nb-btn px-3 py-1.5 text-xs">
+          <CommentIcon className="size-[18px]" />
+          <span>{plural(commentCount, "comment", "comments")}</span>
+        </Link>
+      )}
 
-      <button type="button" onClick={share} aria-label="Share post" className="nb-btn ml-auto px-3 py-1.5 text-sm">
-        <ShareIcon />
-        <span aria-live="polite" className="hidden sm:inline">{copied ? "Copied!" : "Share"}</span>
+      <button type="button" onClick={share} className="nb-btn ml-auto size-9 sm:w-auto sm:px-3">
+        <ShareIcon className="size-[18px]" />
+        {/* text is visible from sm up; on phones it stays readable by screen readers */}
+        <span aria-live="polite" className="sr-only text-xs sm:not-sr-only">
+          {copied ? "Link copied" : "Share"}
+        </span>
       </button>
     </div>
   );

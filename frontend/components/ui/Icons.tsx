@@ -61,3 +61,20 @@ export const ShareIcon = ({ className = "size-5" }: P) => (
     <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6" />
   </svg>
 );
+export const PlusIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M12 5v14M5 12h14" />
+  </svg>
+);
+export const ArrowRightIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M5 12h14" />
+    <path d="m13 6 6 6-6 6" />
+  </svg>
+);
+export const RetryIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+    <path d="M20 4v7h-7" />
+  </svg>
+);

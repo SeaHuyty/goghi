@@ -47,7 +47,7 @@ export function PostImages({ images }: { images: PostImage[] }) {
   };
 
   return (
-    <div className="group/photos relative overflow-hidden border-y-[length:var(--stroke)] border-ink bg-paper-deep">
+    <div className="group/photos relative overflow-hidden border-y-[length:var(--stroke)] border-ink bg-grey-50">
       <div
         ref={ref}
         onScroll={onScroll}
@@ -65,7 +65,7 @@ export function PostImages({ images }: { images: PostImage[] }) {
             >
               {failed[image.id] ? (
                 <div className="nb-photo-fallback grid size-full place-items-center" role="img" aria-label={`Photo ${i + 1} of ${images.length} could not be loaded`}>
-                  <span className="nb-sticker rotate-2 bg-card px-3 py-1 text-sm">photo unavailable</span>
+                  <span className="nb-tag border-ink bg-card px-3 py-1 text-ink">✕ Photo unavailable</span>
                 </div>
               ) : (
                 // eslint-disable-next-line @next/next/no-img-element -- remote user-supplied URLs
@@ -92,7 +92,7 @@ export function PostImages({ images }: { images: PostImage[] }) {
             onClick={() => go(-1)}
             disabled={index === 0}
             aria-label="Previous photo"
-            className="nb-btn absolute left-3 top-1/2 hidden size-9 -translate-y-1/2 text-lg disabled:hidden sm:group-hover/photos:inline-flex"
+            className="nb-btn absolute left-3 top-1/2 hidden size-9 -translate-y-1/2 text-lg sm:inline-flex sm:disabled:hidden"
           >
             ‹
           </button>
@@ -101,7 +101,7 @@ export function PostImages({ images }: { images: PostImage[] }) {
             onClick={() => go(1)}
             disabled={index === images.length - 1}
             aria-label="Next photo"
-            className="nb-btn absolute right-3 top-1/2 hidden size-9 -translate-y-1/2 text-lg disabled:hidden sm:group-hover/photos:inline-flex"
+            className="nb-btn absolute right-3 top-1/2 hidden size-9 -translate-y-1/2 text-lg sm:inline-flex sm:disabled:hidden"
           >
             ›
           </button>
@@ -110,15 +110,15 @@ export function PostImages({ images }: { images: PostImage[] }) {
 
       {images.length > 1 && (
         <div
-          className="absolute bottom-3 left-1/2 flex -translate-x-1/2 gap-1.5 rounded-full border-2 border-ink bg-card px-2.5 py-1.5"
+          className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1.5 rounded-full border-2 border-ink bg-card px-2.5 py-1.5"
           role="status"
           aria-label={`Photo ${index + 1} of ${images.length}`}
         >
           {images.map((image, i) => (
             <span
               key={image.id}
-              className={`h-2 rounded-full bg-ink transition-all ${
-                i === index ? "w-5" : "w-2 opacity-30"
+              className={`h-2 rounded-full border border-ink transition-all motion-reduce:transition-none ${
+                i === index ? "w-5 bg-ink" : "w-2 bg-card"
               }`}
             />
           ))}

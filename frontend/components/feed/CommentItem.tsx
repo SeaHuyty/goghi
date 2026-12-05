@@ -1,14 +1,13 @@
 import type { CommentWithAuthor } from "@/lib/types";
-import { timeAgo } from "@/lib/time";
 import { Avatar } from "@/components/ui/Avatar";
-
+import { TimeAgo } from "@/components/ui/TimeAgo";
 
 function Content({ text }: { text: string }) {
   const m = text.match(/^(@\S+)([\s\S]*)$/);
   if (!m) return <>{text}</>;
   return (
     <>
-      <span className="font-semibold text-link">{m[1]}</span>
+      <span className="bg-ink px-1 font-mono text-[0.8125rem] font-bold text-white">{m[1]}</span>
       {m[2]}
     </>
   );
@@ -25,12 +24,10 @@ export function CommentItem({
     <div className="flex items-start gap-3">
       <Avatar author={comment.author} size="sm" />
       <div className="min-w-0 flex-1">
-        <div className="rounded-xl border-2 border-ink bg-paper px-3.5 py-2.5">
+        <div className="border-2 border-ink bg-card px-3.5 py-2.5 shadow-brut-sm">
           <div className="flex items-baseline gap-2 leading-tight">
             <p className="truncate text-sm font-bold">{comment.author.name}</p>
-            <time dateTime={comment.created_at} className="shrink-0 font-mono text-xs text-muted" suppressHydrationWarning>
-              {timeAgo(comment.created_at)}
-            </time>
+            <TimeAgo iso={comment.created_at} className="shrink-0 text-xs text-muted" />
           </div>
           <p className="mt-1 whitespace-pre-line break-words text-sm leading-relaxed">
             <Content text={comment.content} />
@@ -40,9 +37,10 @@ export function CommentItem({
           <button
             type="button"
             onClick={() => onReply(comment)}
-            className="ml-3 mt-1 text-xs font-bold text-muted underline-offset-2 transition-colors hover:text-foreground hover:underline"
+            aria-label={`Reply to ${comment.author.name}`}
+            className="ml-1 mt-1.5 px-1 font-mono text-[11px] font-bold uppercase tracking-wide text-muted underline-offset-2 hover:text-ink hover:underline"
           >
-            Reply
+            ↳ Reply
           </button>
         )}
       </div>

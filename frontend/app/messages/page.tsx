@@ -5,6 +5,9 @@ import { InboxList } from "@/components/messages/InboxList";
 import { StartChatButton } from "@/components/messages/StartChatButton";
 import { Avatar } from "@/components/ui/Avatar";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Pill } from "@/components/ui/Label";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { PlusIcon } from "@/components/ui/Icons";
 import { Window } from "@/components/ui/Window";
 import { getContacts, getInbox } from "@/lib/api/messages";
 import { getCurrentUserId } from "@/lib/api/session";
@@ -22,19 +25,21 @@ async function InboxLoader() {
         <InboxList conversations={inbox} me={me} />
       ) : (
         <EmptyState doodle="coffee" title="No conversations yet" compact>
-          Start one with someone you follow.
+          {newPeople.length > 0 ? "Pick someone below to start chatting." : "Follow people to start a chat with them."}
         </EmptyState>
       )}
 
       {newPeople.length > 0 && (
-        <section aria-label="Start a chat">
-          <h2 className="mb-3"><span className="nb-sticker -rotate-1 bg-retro-cyan text-sm">Start a chat</span></h2>
+        <section aria-labelledby="start-chat" className="border-t-[length:var(--stroke)] border-dashed border-ink pt-5">
+          <h2 id="start-chat" className="mb-3">
+            <Pill icon={<PlusIcon className="size-3.5" />}>Start a new chat</Pill>
+          </h2>
           <ul className="flex flex-col gap-3">
             {newPeople.map((p) => (
               <li key={p.id} className="flex items-center gap-3">
                 <Avatar author={p} size="sm" />
                 <p className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</p>
-                <StartChatButton userId={p.id} />
+                <StartChatButton userId={p.id} name={p.name} />
               </li>
             ))}
           </ul>
@@ -49,7 +54,7 @@ function InboxSkeleton() {
     <ul className="space-y-4" aria-busy="true" aria-label="Loading conversations">
       {[0, 1, 2].map((i) => (
         <li key={i} className="flex items-center gap-3">
-          <div className="nb-skeleton size-11 shrink-0 rounded-full" />
+          <div className="nb-skeleton size-11 shrink-0 rounded-full" aria-hidden />
           <div className="flex-1 space-y-2">
             <div className="nb-skeleton h-3.5 w-1/3" />
             <div className="nb-skeleton h-3.5 w-2/3" />
@@ -64,9 +69,9 @@ export default function MessagesPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-16">
-        <h1 className="mb-4 text-3xl">Messages</h1>
-        <Window title="inbox" tone="cyan">
+      <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-16">
+        <PageHeading index="02" title="Messages" caption="Private, one to one" />
+        <Window title="inbox">
           <Suspense fallback={<InboxSkeleton />}>
             <InboxLoader />
           </Suspense>

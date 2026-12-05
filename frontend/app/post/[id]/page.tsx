@@ -25,7 +25,7 @@ async function PostLoader({ params }: { params: PageProps<"/post/[id]">["params"
   return (
     <div className="flex flex-col gap-6">
       <PostCard post={post} detail />
-      <Window title={`comments (${post.comment_count})`} tone="paper">
+      <Window id="comments" title={`comments · ${post.comment_count}`} code={post.id} className="scroll-mt-28">
         <h2 className="sr-only">Comments</h2>
         <CommentsSection postId={postId} comments={comments} />
       </Window>
@@ -35,8 +35,8 @@ async function PostLoader({ params }: { params: PageProps<"/post/[id]">["params"
 
 function PostSkeleton() {
   return (
-    <Window title="opening post…" tone="yellow">
-      <LoadingBar />
+    <Window title="opening post" code="loading">
+      <LoadingBar label="Opening post" />
     </Window>
   );
 }
@@ -45,10 +45,16 @@ export default function PostPage(props: PageProps<"/post/[id]">) {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-16">
-        <Link href="/" className="nb-btn mb-5 px-3 py-1.5 text-sm">
-          <BackIcon className="size-4" /> Back to feed
-        </Link>
+      <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-16">
+        <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-3">
+          <Link href="/" className="nb-btn px-3 py-1.5 text-xs">
+            <BackIcon className="size-4" /> Feed
+          </Link>
+          <span className="nb-caption font-bold text-muted" aria-current="page">
+            / Post
+          </span>
+          <span className="h-[3px] flex-1 bg-ink" aria-hidden />
+        </nav>
         <Suspense fallback={<PostSkeleton />}>
           <PostLoader params={props.params} />
         </Suspense>

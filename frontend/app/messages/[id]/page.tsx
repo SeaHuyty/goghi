@@ -6,6 +6,7 @@ import { Header } from "@/components/layout/Header";
 import { ChatThread } from "@/components/messages/ChatThread";
 import { Avatar } from "@/components/ui/Avatar";
 import { BackIcon } from "@/components/ui/Icons";
+import { Barcode } from "@/components/ui/shapes";
 import { getConversation, listMessages, markRead } from "@/lib/api/messages";
 import { getCurrentUserId } from "@/lib/api/session";
 import { getUser, toAuthor } from "@/lib/api/users";
@@ -25,16 +26,16 @@ async function ThreadLoader({ params }: { params: PageProps<"/messages/[id]">["p
 
   return (
     <>
-      <div className="flex items-center gap-3 border-b-[length:var(--stroke)] border-ink bg-retro-cyan px-3 py-3">
-        <Link
-          href="/messages"
-          aria-label="Back to messages"
-          className="nb-btn size-9"
-        >
+      <div className="nb-ink on-ink flex items-center gap-3 border-b-[length:var(--stroke)] border-ink px-3 py-3">
+        <Link href="/messages" aria-label="Back to messages" className="nb-btn size-9 shrink-0">
           <BackIcon />
         </Link>
         <Avatar author={other} size="sm" />
-        <h1 className="truncate text-lg">{other.name}</h1>
+        <div className="min-w-0 flex-1 leading-tight">
+          <h1 className="truncate text-lg">{other.name}</h1>
+          <p className="nb-caption text-grey-300">Direct message</p>
+        </div>
+        <Barcode seed={id} bars={14} className="hidden h-5 w-14 shrink-0 text-white sm:block" />
       </div>
       <ChatThread conversationId={id} me={me} other={other} initialMessages={messages} />
     </>
@@ -59,8 +60,8 @@ export default function ConversationPage(props: PageProps<"/messages/[id]">) {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-6">
-        <div className="nb-card flex h-[calc(100svh-14rem)] min-h-[26rem] flex-col overflow-hidden sm:h-[calc(100svh-8rem)]">
+      <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-6">
+        <div className="nb-card flex h-[calc(100svh-13rem)] min-h-[26rem] flex-col overflow-hidden sm:h-[calc(100svh-9rem)]">
           <Suspense fallback={<ThreadSkeleton />}>
             <ThreadLoader params={props.params} />
           </Suspense>

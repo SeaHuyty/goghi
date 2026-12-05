@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import type { FeedPost } from "@/lib/types";
 import { loadMoreFeed } from "@/lib/api/actions";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Starburst } from "@/components/ui/shapes";
 import { PostCard } from "./PostCard";
 
 export function Feed({ posts: initial, pageSize }: { posts: FeedPost[]; pageSize: number }) {
@@ -31,8 +32,16 @@ export function Feed({ posts: initial, pageSize }: { posts: FeedPost[]; pageSize
   if (posts.length === 0) {
     return (
       <div className="nb-card">
-        <EmptyState doodle="unboxing" title="Nothing here yet">
-          Follow people or share your first post to fill up your feed.
+        <EmptyState
+          doodle="unboxing"
+          title="Nothing here yet"
+          action={
+            <a href="#compose" className="nb-btn nb-btn-primary mt-1 px-5 py-2 text-xs">
+              Write the first post
+            </a>
+          }
+        >
+          Share your first post to get the feed going.
         </EmptyState>
       </div>
     );
@@ -45,11 +54,22 @@ export function Feed({ posts: initial, pageSize }: { posts: FeedPost[]; pageSize
       ))}
 
       {hasMore ? (
-        <button type="button" onClick={loadMore} disabled={pending} className="nb-btn nb-btn-primary mx-auto px-6 py-2.5">
-          {pending ? "Loading…" : failed ? "Couldn’t load. Try again" : "Load more"}
-        </button>
+        <div className="flex flex-col items-center gap-2">
+          <button type="button" onClick={loadMore} disabled={pending} className="nb-btn nb-btn-primary px-6 py-2.5 text-xs">
+            {pending ? "Loading…" : failed ? "Try again" : "Load more posts"}
+          </button>
+          <p aria-live="polite" className="text-xs font-bold empty:hidden">
+            {failed ? "✕ Couldn’t load more posts." : ""}
+          </p>
+        </div>
       ) : (
-        <p className="text-center font-mono text-xs uppercase tracking-widest text-muted">— you’re all caught up —</p>
+        <p className="nb-caption flex items-center gap-3 font-bold text-muted">
+          <span className="h-[3px] flex-1 bg-ink" aria-hidden />
+          <Starburst points={4} inner={9} className="size-4 text-ink" />
+          You’re all caught up
+          <Starburst points={4} inner={9} className="size-4 text-ink" />
+          <span className="h-[3px] flex-1 bg-ink" aria-hidden />
+        </p>
       )}
     </div>
   );

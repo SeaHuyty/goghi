@@ -5,6 +5,7 @@ import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedSkeleton";
 import { Header } from "@/components/layout/Header";
 import { Suggestions } from "@/components/layout/Suggestions";
+import { PageHeading } from "@/components/ui/PageHeading";
 import { FEED_PAGE_SIZE, getFeed } from "@/lib/api/feed";
 import { getCurrentUser } from "@/lib/api/session";
 
@@ -14,7 +15,10 @@ async function FeedLoader() {
   const [me, posts] = await Promise.all([getCurrentUser(), getFeed()]);
   return (
     <div className="flex flex-col gap-6">
-      <Composer user={me} />
+      {/* anchor for "New post" links elsewhere in the app */}
+      <div id="compose" className="scroll-mt-28">
+        <Composer user={me} />
+      </div>
       <Feed posts={posts} pageSize={FEED_PAGE_SIZE} />
     </div>
   );
@@ -29,9 +33,12 @@ export default function Home() {
   return (
     <>
       <Header />
-      <main className="mx-auto flex w-full max-w-5xl justify-center gap-8 px-4 pb-28 pt-6 sm:pb-16">
+      <main
+        id="main"
+        className="mx-auto flex w-full max-w-5xl flex-col items-center gap-10 px-4 pb-28 pt-6 sm:pb-16 lg:flex-row lg:items-start lg:justify-center lg:gap-8"
+      >
         <div className="w-full max-w-xl">
-          <h1 className="sr-only">Feed</h1>
+          <PageHeading index="01" title="Feed" caption="Latest posts, newest first" />
           <Suspense fallback={<FeedSkeleton />}>
             <FeedLoader />
           </Suspense>

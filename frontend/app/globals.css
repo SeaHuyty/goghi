@@ -1,56 +1,52 @@
 @import "tailwindcss";
 
 /* ==========================================================================
-   goghi: neobrutalist, retro theme
-   Thick ink borders, hard offset shadows, flat bright colours on warm paper.
+   goghi: monochrome "futuristic brutalist" theme
+   Strictly black, white and greys. Thick ink borders, hard offset shadows,
+   squared display type, mono captions, geometric decorations (see components/ui/shapes).
+   No colour accents, no blur, no gradients except hard-edged patterns.
    ========================================================================== */
 
 :root {
   color-scheme: light;
 
-  /* palette */
-  --ink: #111111;
-  --paper: #fff4e0;
-  --paper-deep: #ffe8bf;
-  --white: #fffdf8;
-  --yellow: #ffd23f;
-  --cyan: #22c3e6; /* Go gopher blue */
-  --pink: #ff8fb1;
-  --mint: #3ddc97;
-  --lilac: #b8a9ff;
-  --orange: #ff8a3d;
-  --red: #ff5a5f;
+  /* palette: the only colours in the UI */
+  --ink: #000000;
+  --white: #ffffff;
+  --grey-50: #f4f4f4; /* subtle surface (inputs, quoted text) */
+  --grey-200: #dcdcdc; /* hairlines, skeleton stripes */
+  --grey-600: #555555; /* muted text on white: 7.5:1 (AA/AAA) */
+  --grey-300: #b8b8b8; /* muted text on black: 10:1 */
 
-  /* semantic tokens (kept from the original theme so every component follows) */
-  --brand: var(--cyan);
-  --brand-ink: var(--ink);
-  --brand-soft: var(--paper-deep);
-  --link: #0b6f86;
+  /* semantic tokens (kept from the earlier themes so every component, incl. the composer, follows) */
+  --paper: var(--white);
+  --paper-deep: var(--grey-50);
+  --brand: var(--ink);
+  --brand-ink: var(--white);
+  --brand-soft: var(--grey-50);
+  --link: var(--ink);
 
-  --background: var(--paper);
+  --background: var(--grey-50);
   --foreground: var(--ink);
   --card: var(--white);
-  --muted: #5b5247;
+  --muted: var(--grey-600);
   --border: var(--ink);
 
-  --stroke: 2.5px;
-  --radius: 14px;
-  --shadow: 5px 5px 0 0 var(--ink);
+  --stroke: 3px;
+  --radius: 0px; /* boxes are square; pills and circles are explicit */
+  --shadow: 6px 6px 0 0 var(--ink);
   --shadow-sm: 3px 3px 0 0 var(--ink);
-  --shadow-lg: 8px 8px 0 0 var(--ink);
+  --shadow-lg: 10px 10px 0 0 var(--ink);
 }
 
 @theme inline {
   --color-ink: var(--ink);
   --color-paper: var(--paper);
   --color-paper-deep: var(--paper-deep);
-  --color-retro-yellow: var(--yellow);
-  --color-retro-cyan: var(--cyan);
-  --color-retro-pink: var(--pink);
-  --color-retro-mint: var(--mint);
-  --color-retro-lilac: var(--lilac);
-  --color-retro-orange: var(--orange);
-  --color-retro-red: var(--red);
+  --color-grey-50: var(--grey-50);
+  --color-grey-200: var(--grey-200);
+  --color-grey-300: var(--grey-300);
+  --color-grey-600: var(--grey-600);
 
   --color-brand: var(--brand);
   --color-brand-ink: var(--brand-ink);
@@ -70,14 +66,14 @@
 
   --font-sans: var(--font-grotesk), var(--font-kantumruy), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-display-face), var(--font-kantumruy), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-retro-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-mono: var(--font-retro-mono), var(--font-kantumruy), ui-monospace, SFMono-Regular, monospace;
 }
 
 body {
-  /* retro dotted paper */
-  background-color: var(--paper);
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1.2px, transparent 1.2px);
-  background-size: 22px 22px;
+  /* white paper with a faint halftone dot grid */
+  background-color: var(--white);
+  background-image: radial-gradient(rgb(0 0 0 / 0.13) 1.1px, transparent 1.3px);
+  background-size: 18px 18px;
   color: var(--foreground);
   font-family: var(--font-sans);
 }
@@ -86,17 +82,23 @@ body {
   :focus-visible {
     outline: 3px solid var(--ink);
     outline-offset: 3px;
-    border-radius: 6px;
+  }
+  /* on black surfaces the ring turns white so it stays visible */
+  .on-ink :focus-visible,
+  .on-ink:focus-visible {
+    outline-color: var(--white);
   }
   ::selection {
-    background: var(--yellow);
-    color: var(--ink);
+    background: var(--ink);
+    color: var(--white);
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-display);
+    font-weight: 700;
     letter-spacing: 0.01em;
+    text-transform: uppercase;
   }
 }
 
@@ -109,21 +111,31 @@ body {
     box-shadow: var(--shadow);
   }
 
+  /* inverted surface: black with white text */
+  .nb-ink {
+    background: var(--ink);
+    color: var(--white);
+  }
+
   .nb-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 0.4rem;
+    gap: 0.45rem;
     border: var(--stroke) solid var(--ink);
-    border-radius: 10px;
+    border-radius: 9999px;
     background: var(--white);
     color: var(--ink);
+    font-family: var(--font-mono);
     font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     box-shadow: var(--shadow-sm);
     transition:
-      transform 120ms ease,
-      box-shadow 120ms ease,
-      background-color 120ms ease;
+      transform 110ms ease,
+      box-shadow 110ms ease,
+      background-color 110ms ease,
+      color 110ms ease;
     cursor: pointer;
   }
   .nb-btn:hover:not(:disabled) {
@@ -135,21 +147,40 @@ body {
     box-shadow: 0 0 0 0 var(--ink);
   }
   .nb-btn:disabled {
-    opacity: 0.45;
     cursor: not-allowed;
     box-shadow: none;
+    border-style: dashed;
+    color: var(--grey-600);
   }
-  .nb-btn-primary { background: var(--yellow); }
-  .nb-btn-ink { background: var(--ink); color: var(--white); }
-  .nb-btn-pink { background: var(--pink); }
-  .nb-btn-mint { background: var(--mint); }
-  .nb-btn-cyan { background: var(--cyan); }
+  /* primary action: solid black */
+  .nb-btn-primary,
+  .nb-btn-ink {
+    background: var(--ink);
+    color: var(--white);
+  }
+  .nb-btn-primary:disabled,
+  .nb-btn-ink:disabled {
+    background: var(--white);
+    color: var(--grey-600);
+  }
+  /* square icon button */
+  .nb-btn-square {
+    border-radius: 0;
+  }
+  /* buttons placed on a black surface: white with a white shadow */
+  .on-ink .nb-btn {
+    border-color: var(--white);
+    box-shadow: 3px 3px 0 0 var(--white);
+  }
+  .on-ink .nb-btn:hover:not(:disabled) {
+    box-shadow: 4px 4px 0 0 var(--white);
+  }
 
   .nb-input {
     background: var(--white);
     border: var(--stroke) solid var(--ink);
-    border-radius: 10px;
-    transition: box-shadow 120ms ease;
+    border-radius: 9999px;
+    transition: box-shadow 110ms ease;
   }
   .nb-input:focus-within,
   .nb-input:focus {
@@ -157,50 +188,140 @@ body {
     box-shadow: var(--shadow-sm);
   }
 
+  /* boxed label, e.g. section titles and status tags */
+  .nb-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border: 2px solid currentColor;
+    padding: 0.05rem 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    line-height: 1.5;
+  }
+
+  /* kept for older markup: a solid black boxed label */
   .nb-sticker {
     display: inline-block;
     border: var(--stroke) solid var(--ink);
-    border-radius: 8px;
-    background: var(--yellow);
-    padding: 0.1rem 0.55rem;
+    background: var(--ink);
+    color: var(--white);
+    padding: 0.05rem 0.55rem;
     font-family: var(--font-display);
-    box-shadow: var(--shadow-sm);
+    font-weight: 700;
+    text-transform: uppercase;
   }
 
-  /* striped "loading" block with a slow retro shimmer */
+  /* tiny mono caption */
+  .nb-caption {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* diagonal grey stripes that slide while loading */
   .nb-skeleton {
-    border: var(--stroke) solid var(--ink);
-    border-radius: 10px;
-    background: repeating-linear-gradient(-45deg, var(--paper-deep) 0 12px, var(--white) 12px 24px);
-    background-size: 34px 34px;
-    animation: nb-stripes 1.2s linear infinite;
+    border: 2px solid var(--ink);
+    background: repeating-linear-gradient(-45deg, var(--grey-200) 0 8px, var(--white) 8px 16px);
+    background-size: 22.6px 22.6px;
+    animation: nb-stripes 0.9s linear infinite;
   }
 
-  /* "photo missing" pattern */
+  /* "photo missing" pattern: halftone dots */
   .nb-photo-fallback {
     background:
-      radial-gradient(var(--ink) 1px, transparent 1.4px) 0 0 / 14px 14px,
-      var(--paper-deep);
+      radial-gradient(var(--ink) 1.2px, transparent 1.6px) 0 0 / 12px 12px,
+      var(--grey-50);
+  }
+
+  /* hard-edged diagonal hazard band */
+  .nb-hazard {
+    background: repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--white) 10px 20px);
+  }
+
+  /* free illustrations (Open Doodles) converted to pure greyscale */
+  .nb-mono-img {
+    filter: grayscale(1) contrast(1.15);
   }
 }
 
 @keyframes nb-stripes {
-  to { background-position: 34px 0; }
+  to {
+    background-position: 22.6px 0;
+  }
 }
 @keyframes nb-pop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.35) rotate(-8deg); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.35) rotate(-8deg);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
-.nb-pop { animation: nb-pop 320ms ease-out; }
+.nb-pop {
+  animation: nb-pop 320ms ease-out;
+}
+
+/* segmented progress: blocks fill up in steps and repeat */
+.nb-progress {
+  background: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 14px);
+  animation: nb-fill 1.4s steps(10) infinite;
+}
+@keyframes nb-fill {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+@keyframes nb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.nb-spin {
+  animation: nb-spin 2.4s linear infinite;
+}
+.nb-spin-slow {
+  animation: nb-spin 24s linear infinite;
+}
+@keyframes nb-blink {
+  50% {
+    opacity: 0;
+  }
+}
+.nb-blink {
+  animation: nb-blink 1s steps(1) infinite;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .nb-skeleton, .nb-pop { animation: none; }
-  .nb-btn { transition: none; }
+  .nb-skeleton,
+  .nb-pop,
+  .nb-spin,
+  .nb-spin-slow,
+  .nb-blink {
+    animation: none;
+  }
+  .nb-progress {
+    animation: none;
+    width: 60%;
+  }
+  .nb-btn,
+  .nb-input {
+    transition: none;
+  }
 }
 
-/* ---------- bridge for components not restyled yet (e.g. the composer) ----------
-   Gives the old "soft" utility combination the brutal look so nothing looks out of place. */
+/* ---------- bridge for the composer (owned by another branch, not restyled here) ----------
+   Gives its "soft" utility combination the brutal look so nothing looks out of place. */
 .ring-1.ring-border {
   --tw-ring-shadow: 0 0 0 var(--stroke) var(--ink);
 }
@@ -208,23 +329,9 @@ body {
   border-radius: var(--radius);
 }
 
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { scrollbar-width: none; }
-
-/* retro progress bar: chunky pink blocks that fill up and repeat */
-.nb-progress {
-  background: repeating-linear-gradient(90deg, var(--pink) 0 12px, transparent 12px 16px);
-  animation: nb-fill 1.6s steps(12) infinite;
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
-@keyframes nb-fill {
-  from { width: 0; }
-  to { width: 100%; }
-}
-@keyframes nb-spin-slow {
-  to { transform: rotate(360deg); }
-}
-.nb-spin-slow { animation: nb-spin-slow 18s linear infinite; }
-@media (prefers-reduced-motion: reduce) {
-  .nb-progress { animation: none; width: 60%; }
-  .nb-spin-slow { animation: none; }
+.no-scrollbar {
+  scrollbar-width: none;
 }
