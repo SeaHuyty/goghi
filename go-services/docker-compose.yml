@@ -175,6 +175,7 @@ services:
       - prometheus
 
 volumes:
+  uploads_post-service:
   pgdata_post-service:
   pgdata_user-service:
   pgdata_message-service:
