@@ -1,96 +1,137 @@
+# goghi: 3 Go microservices, each with its own PostgreSQL, plus the Next.js frontend.
+# Run from this folder:  cp .env.example .env && docker compose up --build
+# Postgres ports stay inside the Docker network. To open a database shell:
+#   docker compose exec postgres-user-service psql -U postgres -d user_service_db
+
+x-healthcheck: &healthcheck
+  interval: 10s
+  timeout: 3s
+  retries: 5
+  start_period: 10s
+
+x-postgres: &postgres
+  image: postgres:16-alpine
+  restart: unless-stopped
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:?copy .env.example to .env} -d $${POSTGRES_DB}"]
+    interval: 5s
+    timeout: 5s
+    retries: 5
+
 services:
+  # ---------- post-service ----------
   postgres-post-service:
-    image: postgres:16-alpine
+    <<: *postgres
     container_name: postgres-post-service
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postservice001
-      - POSTGRES_DB=post_service_db
-    ports: 
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${POST_DB_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: post_service_db
     volumes:
-      - ./services/post-service/internal/database/migrations:/docker-entrypoint-initdb.d
+      - ./services/post-service/internal/database/migrations:/docker-entrypoint-initdb.d:ro
       - pgdata_post-service:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d post_service_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
 
   post-service:
+    restart: unless-stopped
+    image: ${DOCKERHUB_USERNAME:-goghi}/goghi-post-service:${TAG:-latest}
     build:
       context: .
       dockerfile: services/post-service/Dockerfile
     ports:
       - "8081:8081"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/health || exit 1"]
     environment:
-      - DATABASE_URL=postgres://postgres:postservice001@postgres-post-service:5432/post_service_db?sslmode=disable
-      - UPLOAD_DIR=/data/uploads
-      - PUBLIC_BASE_URL=http://localhost:8081
-    volumes:
-      - uploads_post-service:/data/uploads
+      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${POST_DB_PASSWORD:?copy .env.example to .env}@postgres-post-service:5432/post_service_db?sslmode=disable
     depends_on:
       postgres-post-service:
         condition: service_healthy
-  
+
+  # ---------- user-service ----------
   postgres-user-service:
-    image: postgres:16-alpine
+    <<: *postgres
     container_name: postgres-user-service
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=userservice001
-      - POSTGRES_DB=user_service_db
-    ports:
-      - "5433:5432"
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: user_service_db
     volumes:
-      - ./services/user-service/internal/database/migrations:/docker-entrypoint-initdb.d
+      - ./services/user-service/internal/database/migrations:/docker-entrypoint-initdb.d:ro
       - pgdata_user-service:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d user_service_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
 
   user-service:
+    restart: unless-stopped
+    image: ${DOCKERHUB_USERNAME:-goghi}/goghi-user-service:${TAG:-latest}
     build:
       context: .
       dockerfile: services/user-service/Dockerfile
     ports:
       - "8082:8082"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8082/health || exit 1"]
     environment:
-      - DATABASE_URL=postgres://postgres:userservice001@postgres-user-service:5432/user_service_db?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${USER_DB_PASSWORD:?copy .env.example to .env}@postgres-user-service:5432/user_service_db?sslmode=disable
     depends_on:
       postgres-user-service:
         condition: service_healthy
 
+  # ---------- message-service ----------
   postgres-message-service:
-    image: postgres:16-alpine
+    <<: *postgres
     container_name: postgres-message-service
     environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=messageservice001
-      - POSTGRES_DB=message_service_db
-    ports:
-      - "5434:5432"
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${MESSAGE_DB_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: message_service_db
     volumes:
-      - ./services/message-service/internal/database/migrations:/docker-entrypoint-initdb.d
+      - ./services/message-service/internal/database/migrations:/docker-entrypoint-initdb.d:ro
       - pgdata_message-service:/var/lib/postgresql/data
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres -d message_service_db"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
 
   message-service:
+    restart: unless-stopped
+    image: ${DOCKERHUB_USERNAME:-goghi}/goghi-message-service:${TAG:-latest}
     build:
       context: .
       dockerfile: services/message-service/Dockerfile
     ports:
       - "8083:8083"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/health || exit 1"]
     environment:
-      - DATABASE_URL=postgres://postgres:messageservice001@postgres-message-service:5432/message_service_db?sslmode=disable
+      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${MESSAGE_DB_PASSWORD:?copy .env.example to .env}@postgres-message-service:5432/message_service_db?sslmode=disable
     depends_on:
       postgres-message-service:
+        condition: service_healthy
+
+  # ---------- frontend ----------
+  frontend:
+    image: ${DOCKERHUB_USERNAME:-goghi}/goghi-frontend:${TAG:-latest}
+    build:
+      context: ../frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      # The frontend calls the services from the server side, so it uses Docker service names.
+      POST_SERVICE_URL: http://post-service:8081
+      USER_SERVICE_URL: http://user-service:8082
+      MESSAGE_SERVICE_URL: http://message-service:8083
+      CURRENT_USER_ID: ${CURRENT_USER_ID:?copy .env.example to .env}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    depends_on:
+      post-service:
+        condition: service_healthy
+      user-service:
+        condition: service_healthy
+      message-service:
         condition: service_healthy
 
 volumes:
