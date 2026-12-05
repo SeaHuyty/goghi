@@ -1,0 +1,138 @@
+name: CI/CD
+
+# CI runs on every push and pull request.
+# CD (push images to Docker Hub, then deploy) runs only for pushes to main and version tags.
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go services (vet, test, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go-services
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go-services/go.mod
+          cache-dependency-path: go-services/go.sum
+      - name: Vet
+        run: go vet ./...
+      - name: Test
+        run: go test ./... -race -cover
+      - name: Build
+        run: go build ./...
+
+  frontend:
+    name: Frontend (lint, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+
+  smoke:
+    name: Compose smoke test
+    needs: [go, frontend]
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: go-services
+    steps:
+      - uses: actions/checkout@v4
+      - name: Create .env from the example
+        run: cp .env.example .env
+      - name: Build and start the stack
+        run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Check every service
+        run: |
+          for url in http://localhost:8081/health http://localhost:8082/health \
+                     http://localhost:8083/health http://localhost:3000/; do
+            echo "GET $url"; curl -fsS -o /dev/null "$url"
+          done
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+      - name: Stop the stack
+        if: always()
+        run: docker compose down -v
+
+  publish:
+    name: Push ${{ matrix.name }} to Docker Hub
+    needs: smoke
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: post-service
+            context: go-services
+            file: go-services/services/post-service/Dockerfile
+          - name: user-service
+            context: go-services
+            file: go-services/services/user-service/Dockerfile
+          - name: message-service
+            context: go-services
+            file: go-services/services/message-service/Dockerfile
+          - name: frontend
+            context: frontend
+            file: frontend/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/goghi-${{ matrix.name }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,format=short
+            type=semver,pattern={{version}}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    name: Deploy
+    needs: publish
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      # TODO (cloud deployment): call the hosting provider here, e.g. one Render deploy hook per service:
+      #   curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_POST }}"
+      - name: Deploy placeholder
+        run: echo "Images pushed for ${GITHUB_SHA::7}. Connect the cloud deploy step here."
