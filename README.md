@@ -36,6 +36,10 @@ cd go-services && go run ./services/user-service/cmd
 cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 
+## Deploy online (free)
+
+Step-by-step guides for hosting every service and database on free plans are in [docs/deploy](docs/deploy/README.md).
+
 ## CI/CD
 
 The pipeline is in `.github/workflows/ci-cd.yml`.

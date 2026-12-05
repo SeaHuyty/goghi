@@ -127,12 +127,112 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   deploy:
-    name: Deploy
+    # Redeploys the 3 Go services from the images that `publish` just pushed, then checks /health.
+    # Every platform step skips itself (with a notice) until its secret exists, so the pipeline stays
+    # green before the platforms are set up. Setup guide: docs/deploy/platforms.md
+    # The frontend is not deployed here: Vercel's Git integration builds it on every push.
+    name: Deploy (Render, Koyeb, Railway)
     needs: publish
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
+    env:
+      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
-      # TODO (cloud deployment): call the hosting provider here, e.g. one Render deploy hook per service:
-      #   curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK_POST }}"
-      - name: Deploy placeholder
-        run: echo "Images pushed for ${GITHUB_SHA::7}. Connect the cloud deploy step here."
+      - name: Image tag
+        # docker/metadata-action's type=sha,format=short tag is "sha-" + the first 7 characters of the commit.
+        run: echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      - name: user-service -> Render (deploy hook)
+        env:
+          HOOK_USER: ${{ secrets.RENDER_DEPLOY_HOOK_USER_SERVICE }}
+          # Only used if message-service is moved to Render (fallback in docs/deploy/platforms.md).
+          HOOK_MESSAGE: ${{ secrets.RENDER_DEPLOY_HOOK_MESSAGE_SERVICE }}
+        run: |
+          deploy() {  # service hook
+            local svc=$1 hook=$2 img code
+            if [ -z "$hook" ]; then
+              echo "::notice title=Render skipped ($svc)::Secret RENDER_DEPLOY_HOOK_${3} is not set."
+              return 0
+            fi
+            # imgURL deploys this exact tag. Render requires everything except the tag to match the
+            # service's image URL, so the service must use docker.io/<user>/goghi-<service>:latest.
+            img="docker.io%2F${DOCKERHUB_USERNAME}%2Fgoghi-${svc}%3A${TAG}"
+            code=$(curl -sS -o /tmp/render.json -w '%{http_code}' -X POST "${hook}&imgURL=${img}")
+            if [ "$code" = "400" ]; then
+              echo "::warning title=Render ($svc)::imgURL rejected (image URL in Render differs?). Deploying the configured tag instead."
+              code=$(curl -sS -o /tmp/render.json -w '%{http_code}' -X POST "$hook")
+            fi
+            echo "Render ($svc) answered HTTP $code: $(cat /tmp/render.json)"
+            case "$code" in 200|201|202) ;; *) return 1 ;; esac
+          }
+          deploy user-service "$HOOK_USER" USER_SERVICE
+          if [ -n "$HOOK_MESSAGE" ]; then deploy message-service "$HOOK_MESSAGE" MESSAGE_SERVICE; fi
+
+      - name: post-service -> Koyeb (CLI)
+        if: ${{ !cancelled() }}
+        env:
+          KOYEB_TOKEN: ${{ secrets.KOYEB_TOKEN }}
+          KOYEB_SERVICE: ${{ vars.KOYEB_SERVICE || 'goghi/post-service' }}
+        run: |
+          if [ -z "$KOYEB_TOKEN" ]; then
+            echo "::notice title=Koyeb skipped::Secret KOYEB_TOKEN is not set."
+            exit 0
+          fi
+          curl -fsSL https://raw.githubusercontent.com/koyeb/koyeb-cli/master/install.sh | sh
+          koyeb="$HOME/.koyeb/bin/koyeb"
+          "$koyeb" version
+          image="docker.io/${DOCKERHUB_USERNAME}/goghi-post-service:${TAG}"
+          if ! "$koyeb" services update "$KOYEB_SERVICE" --docker "$image" --wait --wait-timeout 8m --token "$KOYEB_TOKEN"; then
+            echo "::warning title=Koyeb::Update to $image failed. Redeploying the service's current image instead."
+            "$koyeb" services redeploy "$KOYEB_SERVICE" --wait --wait-timeout 8m --token "$KOYEB_TOKEN"
+          fi
+
+      - name: message-service -> Railway (CLI)
+        if: ${{ !cancelled() }}
+        env:
+          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
+          RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE || 'message-service' }}
+        run: |
+          if [ -z "$RAILWAY_TOKEN" ]; then
+            echo "::notice title=Railway skipped::Secret RAILWAY_TOKEN is not set."
+            exit 0
+          fi
+          # The Railway service uses <user>/goghi-message-service:latest. A redeploy pulls the tag
+          # again, so it picks up the image that publish just pushed as :latest.
+          npx -y @railway/cli@latest redeploy --service "$RAILWAY_SERVICE" --yes
+
+      - name: Smoke test public /health URLs
+        if: ${{ !cancelled() }}
+        env:
+          USER_SERVICE_URL: ${{ vars.USER_SERVICE_URL || secrets.USER_SERVICE_URL }}
+          POST_SERVICE_URL: ${{ vars.POST_SERVICE_URL || secrets.POST_SERVICE_URL }}
+          MESSAGE_SERVICE_URL: ${{ vars.MESSAGE_SERVICE_URL || secrets.MESSAGE_SERVICE_URL }}
+          FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL }}
+        run: |
+          # Free services sleep when idle and need up to ~1 minute to wake, so retry for 3 minutes.
+          check() {  # name url
+            local name=$1 url=${2%/} deadline=$((SECONDS + 180))
+            until curl -fsS --max-time 30 -o /dev/null "$url"; do
+              if [ "$SECONDS" -ge "$deadline" ]; then
+                echo "::error title=Smoke test::$name did not answer at $url within 3 minutes"
+                return 1
+              fi
+              echo "$name not ready yet, retrying in 10s"; sleep 10
+            done
+            echo "OK  $name  $url"
+          }
+          pids=()
+          for pair in "user-service|$USER_SERVICE_URL|/health" "post-service|$POST_SERVICE_URL|/health" \
+                      "message-service|$MESSAGE_SERVICE_URL|/health" "frontend|$FRONTEND_URL|/"; do
+            IFS='|' read -r name url path <<< "$pair"
+            if [ -z "$url" ]; then
+              echo "::notice title=Smoke test skipped::No URL for $name (add the repository variable)."
+              continue
+            fi
+            check "$name" "${url%/}$path" &
+            pids+=($!)
+          done
+          status=0
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          exit $status
