@@ -36,6 +36,10 @@ cd go-services && go run ./services/user-service/cmd
 cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 
+## Logging and metrics
+
+Every Go service writes one JSON log line per request (`docker compose logs -f post-service`) and exposes Prometheus metrics at `GET /metrics`. For a Grafana dashboard, run `docker compose --profile monitoring up -d --build` and open http://localhost:3001. Details: [docs/observability.md](docs/observability.md).
+
 ## Deploy online (free)
 
 Step-by-step guides for hosting every service and database on free plans are in [docs/deploy](docs/deploy/README.md).

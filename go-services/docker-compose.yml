@@ -1,5 +1,6 @@
 # goghi: 3 Go microservices, each with its own PostgreSQL, plus the Next.js frontend.
 # Run from this folder:  cp .env.example .env && docker compose up --build
+# Add Prometheus + Grafana:  docker compose --profile monitoring up -d --build
 # Postgres ports stay inside the Docker network. To open a database shell:
 #   docker compose exec postgres-user-service psql -U postgres -d user_service_db
 
@@ -144,8 +145,49 @@ services:
       message-service:
         condition: service_healthy
 
+  # ---------- monitoring (optional) ----------
+  # Start with:  docker compose --profile monitoring up -d
+  # Prometheus http://localhost:9090 · Grafana http://localhost:3001 (dashboard "goghi services")
+  prometheus:
+    image: prom/prometheus:v3.16.0
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    ports:
+      - "127.0.0.1:9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    depends_on:
+      - post-service
+      - user-service
+      - message-service
+
+  grafana:
+    image: grafana/grafana:13.3.2
+    profiles: ["monitoring"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3001:3000"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      # Anyone on this machine can view dashboards without logging in (local demo only).
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/goghi.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
 volumes:
   uploads_post-service:
   pgdata_post-service:
   pgdata_user-service:
   pgdata_message-service:
+  prometheus-data:
+  grafana-data:
