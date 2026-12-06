@@ -1,8 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { CommentWithAuthor, Message } from "../types";
-import { getReplies } from "./feed";
+import type { CommentWithAuthor, FeedPost, Message } from "../types";
+import { getFeed, getReplies } from "./feed";
 import { follow } from "./follows";
 import { openConversation, postMessage } from "./messages";
 import { createComment, likePost, unlikePost, createPost, uploadFile } from "./posts";
@@ -56,4 +56,8 @@ export async function addComment(postId: string, content: string, parentId?: str
 
 export async function loadReplies(commentId: string): Promise<CommentWithAuthor[]> {
   return getReplies(commentId);
+}
+/** Next page of the feed for "Load more". */
+export async function loadMoreFeed(page: number): Promise<FeedPost[]> {
+  return getFeed(page);
 }

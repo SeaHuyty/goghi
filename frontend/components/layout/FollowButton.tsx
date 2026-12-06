@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { followUser } from "@/lib/api/actions";
 
-export function FollowButton({ userId }: { userId: string }) {
+export function FollowButton({ userId, name }: { userId: string; name?: string }) {
   const [following, setFollowing] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -24,11 +24,10 @@ export function FollowButton({ userId }: { userId: string }) {
       type="button"
       onClick={onClick}
       aria-pressed={following}
-      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-opacity hover:opacity-80 ${
-        following ? "bg-background text-muted ring-1 ring-border" : "bg-foreground text-background"
-      }`}
+      aria-label={name ? `Follow ${name}` : undefined}
+      className={`nb-btn shrink-0 px-3 py-1 text-[11px] ${following ? "" : "nb-btn-ink"}`}
     >
-      {following ? "Following" : "Follow"}
+      {following ? "Following ✓" : "Follow"}
     </button>
   );
 }

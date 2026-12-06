@@ -4,6 +4,11 @@ import { Header } from "@/components/layout/Header";
 import { InboxList } from "@/components/messages/InboxList";
 import { StartChatButton } from "@/components/messages/StartChatButton";
 import { Avatar } from "@/components/ui/Avatar";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Pill } from "@/components/ui/Label";
+import { PageHeading } from "@/components/ui/PageHeading";
+import { PlusIcon } from "@/components/ui/Icons";
+import { Window } from "@/components/ui/Window";
 import { getContacts, getInbox } from "@/lib/api/messages";
 import { getCurrentUserId } from "@/lib/api/session";
 
@@ -19,21 +24,22 @@ async function InboxLoader() {
       {inbox.length > 0 ? (
         <InboxList conversations={inbox} me={me} />
       ) : (
-        <div className="py-6 text-center">
-          <p className="font-semibold">No conversations yet</p>
-          <p className="mt-1 text-sm text-muted">Start one with someone you follow.</p>
-        </div>
+        <EmptyState doodle="coffee" title="No conversations yet" compact>
+          {newPeople.length > 0 ? "Pick someone below to start chatting." : "Follow people to start a chat with them."}
+        </EmptyState>
       )}
 
       {newPeople.length > 0 && (
-        <section aria-label="Start a chat">
-          <h2 className="mb-3 text-sm font-bold tracking-tight text-muted">Start a chat</h2>
+        <section aria-labelledby="start-chat" className="border-t-[length:var(--stroke)] border-dashed border-ink pt-5">
+          <h2 id="start-chat" className="mb-3">
+            <Pill icon={<PlusIcon className="size-3.5" />}>Start a new chat</Pill>
+          </h2>
           <ul className="flex flex-col gap-3">
             {newPeople.map((p) => (
               <li key={p.id} className="flex items-center gap-3">
                 <Avatar author={p} size="sm" />
-                <p className="min-w-0 flex-1 truncate text-sm font-medium">{p.name}</p>
-                <StartChatButton userId={p.id} />
+                <p className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</p>
+                <StartChatButton userId={p.id} name={p.name} />
               </li>
             ))}
           </ul>
@@ -45,13 +51,13 @@ async function InboxLoader() {
 
 function InboxSkeleton() {
   return (
-    <ul className="animate-pulse space-y-4" aria-busy="true" aria-label="Loading conversations">
+    <ul className="space-y-4" aria-busy="true" aria-label="Loading conversations">
       {[0, 1, 2].map((i) => (
         <li key={i} className="flex items-center gap-3">
-          <div className="size-11 shrink-0 rounded-full bg-border" />
+          <div className="nb-skeleton size-11 shrink-0 rounded-full" aria-hidden />
           <div className="flex-1 space-y-2">
-            <div className="h-3 w-1/3 rounded-full bg-border" />
-            <div className="h-3 w-2/3 rounded-full bg-border" />
+            <div className="nb-skeleton h-3.5 w-1/3" />
+            <div className="nb-skeleton h-3.5 w-2/3" />
           </div>
         </li>
       ))}
@@ -63,13 +69,13 @@ export default function MessagesPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6">
-        <div className="rounded-[28px] bg-card p-5 shadow-card ring-1 ring-border">
-          <h1 className="mb-4 text-base font-bold tracking-tight">Messages</h1>
+      <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-16">
+        <PageHeading index="02" title="Messages" caption="Private, one to one" />
+        <Window title="inbox">
           <Suspense fallback={<InboxSkeleton />}>
             <InboxLoader />
           </Suspense>
-        </div>
+        </Window>
       </main>
     </>
   );

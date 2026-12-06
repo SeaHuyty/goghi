@@ -3,53 +3,61 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { CommentsSection } from "@/components/feed/CommentsSection";
+import { PostCard } from "@/components/feed/PostCard";
 import { Header } from "@/components/layout/Header";
-import { getComments } from "@/lib/api/feed";
+import { BackIcon } from "@/components/ui/Icons";
+import { LoadingBar, Window } from "@/components/ui/Window";
+import { getComments, getPostDetail } from "@/lib/api/feed";
 import { ApiError } from "@/lib/api/http";
 
-async function CommentsLoader({ params }: { params: PageProps<"/post/[id]">["params"] }) {
+async function PostLoader({ params }: { params: PageProps<"/post/[id]">["params"] }) {
   const { id: postId } = await params;
   await connection();
-  let comments;
+  let post, comments;
   try {
-    comments = await getComments(postId);
+    [post, comments] = await Promise.all([getPostDetail(postId), getComments(postId)]);
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 400)) notFound();
     throw e;
   }
+  if (!post) notFound();
 
-  return <CommentsSection postId={postId} comments={comments} />;
-}
-
-function CommentsSkeleton() {
   return (
-    <div className="animate-pulse space-y-3" aria-busy="true" aria-label="Loading comments">
-      {[0, 1, 2].map((i) => (
-        <div key={i} className="flex gap-3">
-          <div className="size-9 shrink-0 rounded-full bg-border" />
-          <div className="h-16 flex-1 rounded-2xl bg-border" />
-        </div>
-      ))}
+    <div className="flex flex-col gap-6">
+      <PostCard post={post} detail />
+      <Window id="comments" title={`comments · ${post.comment_count}`} code={post.id} className="scroll-mt-28">
+        <h2 className="sr-only">Comments</h2>
+        <CommentsSection postId={postId} comments={comments} />
+      </Window>
     </div>
   );
 }
 
-export default function CommentsPage(props: PageProps<"/post/[id]">) {
+function PostSkeleton() {
+  return (
+    <Window title="opening post" code="loading">
+      <LoadingBar label="Opening post" />
+    </Window>
+  );
+}
+
+export default function PostPage(props: PageProps<"/post/[id]">) {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6">
-        <div className="rounded-[28px] bg-card p-5 shadow-card ring-1 ring-border">
-          <div className="mb-4 flex items-center justify-between">
-            <h1 className="text-base font-bold tracking-tight">Comments</h1>
-            <Link href="/" className="text-sm font-semibold text-link hover:opacity-80">
-              ← Back to feed
-            </Link>
-          </div>
-          <Suspense fallback={<CommentsSkeleton />}>
-            <CommentsLoader params={props.params} />
-          </Suspense>
-        </div>
+      <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-16">
+        <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-3">
+          <Link href="/" className="nb-btn px-3 py-1.5 text-xs">
+            <BackIcon className="size-4" /> Feed
+          </Link>
+          <span className="nb-caption font-bold text-muted" aria-current="page">
+            / Post
+          </span>
+          <span className="h-[3px] flex-1 bg-ink" aria-hidden />
+        </nav>
+        <Suspense fallback={<PostSkeleton />}>
+          <PostLoader params={props.params} />
+        </Suspense>
       </main>
     </>
   );

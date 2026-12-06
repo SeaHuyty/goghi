@@ -4,7 +4,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { Author, Message } from "@/lib/types";
 import { sendMessage } from "@/lib/api/actions";
 import { Avatar } from "@/components/ui/Avatar";
-import { SendIcon } from "@/components/ui/Icons";
+import { RetryIcon, SendIcon } from "@/components/ui/Icons";
+import { Rings } from "@/components/ui/shapes";
 
 const POLL_MS = 3000;
 
@@ -139,8 +140,13 @@ export function ChatThread({
         {messages.length === 0 ? (
           <div className="grid h-full place-items-center text-center">
             <div>
-              <Avatar author={other} size="xl" />
-              <p className="mt-3 font-semibold">Say hi to {other.name}</p>
+              <div className="relative inline-block">
+                <Rings count={4} core={false} className="absolute left-1/2 top-1/2 size-48 -translate-x-1/2 -translate-y-1/2 text-grey-200" />
+                <span className="relative">
+                  <Avatar author={other} size="xl" ring />
+                </span>
+              </div>
+              <p className="mt-5 font-display text-xl font-bold uppercase">Say hi to {other.name}</p>
               <p className="mt-1 text-sm text-muted">Messages are only visible to the two of you.</p>
             </div>
           </div>
@@ -155,8 +161,10 @@ export function ChatThread({
               return (
                 <li key={m.id} className="flex flex-col">
                   {newDay && (
-                    <p className="my-3 text-center text-xs font-medium text-muted" suppressHydrationWarning>
-                      {dayLabel(m.created_at)}
+                    <p className="my-3 flex items-center gap-3" suppressHydrationWarning>
+                      <span className="h-0.5 flex-1 bg-ink" aria-hidden />
+                      <span className="nb-tag" suppressHydrationWarning>{dayLabel(m.created_at)}</span>
+                      <span className="h-0.5 flex-1 bg-ink" aria-hidden />
                     </p>
                   )}
                   <div className={`flex items-end gap-2 ${mine ? "justify-end" : ""}`}>
@@ -166,11 +174,11 @@ export function ChatThread({
                       </span>
                     )}
                     <div
-                      className={`max-w-[78%] whitespace-pre-line break-words rounded-3xl px-4 py-2 text-sm leading-relaxed ${
-                        mine ? "bg-brand text-brand-ink" : "bg-background ring-1 ring-border"
-                      } ${mine && lastInRun ? "rounded-br-md" : ""} ${!mine && lastInRun ? "rounded-bl-md" : ""} ${
-                        m.status === "sending" ? "opacity-60" : ""
-                      }`}
+                      className={`max-w-[78%] whitespace-pre-line break-words rounded-2xl border-2 border-ink px-4 py-2 text-sm leading-relaxed ${
+                        mine ? "nb-ink" : "bg-card"
+                      } ${lastInRun ? "shadow-brut-sm" : ""} ${mine && lastInRun ? "rounded-br-none" : ""} ${!mine && lastInRun ? "rounded-bl-none" : ""} ${
+                        m.status === "sending" ? "border-dashed opacity-70" : ""
+                      } ${m.status === "failed" ? "border-dashed" : ""}`}
                     >
                       {m.content}
                     </div>
@@ -179,15 +187,15 @@ export function ChatThread({
                     <button
                       type="button"
                       onClick={() => retry(m)}
-                      className="mt-1 self-end text-xs font-semibold text-red-600 hover:underline"
+                      className="mt-1.5 inline-flex items-center gap-1 self-end font-mono text-[11px] font-bold uppercase underline underline-offset-2"
                     >
-                      Not sent. Tap to retry
+                      <RetryIcon className="size-3.5" /> Not sent. Retry
                     </button>
                   ) : (
                     lastInRun && (
                       <time
                         dateTime={m.created_at}
-                        className={`mb-2 mt-1 text-[11px] text-muted ${mine ? "self-end pr-1" : "pl-11"}`}
+                        className={`mb-2 mt-1.5 font-mono text-[11px] text-muted ${mine ? "self-end pr-1" : "pl-11"}`}
                         suppressHydrationWarning
                       >
                         {m.status === "sending" ? "Sending…" : clock(m.created_at)}
@@ -201,8 +209,8 @@ export function ChatThread({
         )}
       </div>
 
-      <form onSubmit={onSubmit} className="border-t border-border p-3">
-        <div className="flex items-center gap-2 rounded-full bg-background pl-4 pr-1.5 ring-1 ring-transparent transition-shadow focus-within:bg-card focus-within:ring-foreground/40">
+      <form onSubmit={onSubmit} className="border-t-[length:var(--stroke)] border-ink bg-grey-50 p-3">
+        <div className="nb-input flex items-center gap-2 py-1 pl-3.5 pr-1">
           <input
             value={text}
             onChange={(e) => setText(e.target.value)}
@@ -216,7 +224,7 @@ export function ChatThread({
             type="submit"
             disabled={!text.trim()}
             aria-label="Send"
-            className="grid size-9 place-items-center rounded-full bg-foreground text-background transition-opacity hover:opacity-80 disabled:opacity-25"
+            className="nb-btn nb-btn-primary size-9"
           >
             <SendIcon className="size-4" />
           </button>

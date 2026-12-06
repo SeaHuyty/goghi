@@ -1,4 +1,5 @@
 import type { CommentWithAuthor } from "@/lib/types";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { CommentItem } from "./CommentItem";
 
 export type ThreadState = {
@@ -20,15 +21,14 @@ export function CommentList({
 }) {
   if (comments.length === 0) {
     return (
-      <div className="py-8 text-center">
-        <p className="font-semibold">No comments yet</p>
-        <p className="mt-1 text-sm text-muted">Be the first to say something.</p>
-      </div>
+      <EmptyState doodle="reading" title="No comments yet" compact>
+        Be the first to say something.
+      </EmptyState>
     );
   }
 
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="flex flex-col gap-4">
       {comments.map((c) => {
         const loaded = threads.replies[c.id];
         const count = Math.max(c.reply_count, loaded?.length ?? 0);
@@ -39,15 +39,15 @@ export function CommentList({
             <CommentItem comment={c} onReply={(to) => onReply(c.id, to)} />
 
             {count > 0 && (
-              <div className="ml-12 mt-1">
+              <div className="ml-4 mt-1 border-l-[length:var(--stroke)] border-ink pl-7">
                 <button
                   type="button"
                   onClick={() => onToggleReplies(c.id)}
                   disabled={loading}
                   aria-expanded={open}
-                  className="flex items-center gap-2 py-1 text-xs font-semibold text-muted transition-colors hover:text-foreground disabled:opacity-60"
+                  className="flex items-center gap-2 py-1 font-mono text-[11px] font-bold uppercase tracking-wide hover:underline disabled:text-muted"
                 >
-                  <span className="h-px w-6 bg-border" aria-hidden />
+                  <span aria-hidden>{open ? "−" : "+"}</span>
                   {loading ? "Loading…" : open ? "Hide replies" : `View ${count} ${count === 1 ? "reply" : "replies"}`}
                 </button>
 

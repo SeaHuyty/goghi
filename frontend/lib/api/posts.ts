@@ -11,6 +11,16 @@ export async function listPosts(page = 0): Promise<Post[]> {
   return posts.map(withImages);
 }
 
+/** Resolves to null when the post doesn't exist. */
+export async function getPost(postId: string): Promise<Post | null> {
+  try {
+    return withImages(await request<Post>(POST_SERVICE, `/post/${encodeURIComponent(postId)}`));
+  } catch (e) {
+    if (e instanceof ApiError && (e.status === 404 || e.status === 400 || e.status === 500)) return null;
+    throw e;
+  }
+}
+
 export async function listPostsByUser(userId: string, page = 0): Promise<Post[]> {
   const posts = orEmpty(await request<Post[] | null>(POST_SERVICE, `/posts/${userId}?page=${page}`));
   return posts.map(withImages);

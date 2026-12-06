@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { startConversation } from "@/lib/api/actions";
 
-export function StartChatButton({ userId }: { userId: string }) {
+export function StartChatButton({ userId, name }: { userId: string; name?: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
@@ -27,7 +27,8 @@ export function StartChatButton({ userId }: { userId: string }) {
       type="button"
       onClick={onClick}
       disabled={pending}
-      className="rounded-full bg-foreground px-3.5 py-1.5 text-xs font-semibold text-background transition-opacity hover:opacity-80 disabled:opacity-40"
+      aria-label={name && !pending && !failed ? `Message ${name}` : undefined}
+      className="nb-btn nb-btn-primary shrink-0 px-3 py-1 text-[11px]"
     >
       {pending ? "Opening…" : failed ? "Try again" : "Message"}
     </button>

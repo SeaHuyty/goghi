@@ -1,14 +1,28 @@
 import "server-only";
-import type { Author, Comment, CommentWithAuthor, FeedPost, Profile } from "../types";
+import type { Author, Comment, CommentWithAuthor, FeedPost, Post, Profile } from "../types";
 import { listFollowers, listFollowing, followerAsAuthor } from "./follows";
-import { listLikes, listPosts, listPostsByUser, listComments, listReplies } from "./posts";
+import { getPost, listLikes, listPosts, listPostsByUser, listComments, listReplies } from "./posts";
 import { getCurrentUserId } from "./session";
 import { getUser, toAuthor } from "./users";
 
 const UNKNOWN: Omit<Author, "id"> = { name: "Unknown user", image_url: null };
 
+/** post-service returns this many posts per page. */
+export const FEED_PAGE_SIZE = 30;
+
 export async function getFeed(page = 0): Promise<FeedPost[]> {
   const [me, posts] = await Promise.all([getCurrentUserId(), listPosts(page)]);
+  return withAuthorsAndLikes(posts, me);
+}
+
+/** One post with its author and whether the current user liked it; null if it doesn't exist. */
+export async function getPostDetail(postId: string): Promise<FeedPost | null> {
+  const [me, post] = await Promise.all([getCurrentUserId(), getPost(postId)]);
+  if (!post) return null;
+  return (await withAuthorsAndLikes([post], me))[0];
+}
+
+async function withAuthorsAndLikes(posts: Post[], me: string): Promise<FeedPost[]> {
 
   const authorIds = [...new Set(posts.map((p) => p.user_id))];
   const authors = new Map<string, Author>(
