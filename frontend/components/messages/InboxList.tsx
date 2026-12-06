@@ -11,14 +11,16 @@ export function InboxList({ conversations, me }: { conversations: ConversationWi
         const last = c.last_message;
         const preview = last ? `${last.sender_id === me ? "You: " : ""}${last.content}` : "No messages yet";
         return (
-          <li key={c.id}>
-            <Link
-              href={`/messages/${c.id}`}
-              className={`flex items-center gap-3 border-[length:var(--stroke)] border-ink bg-card py-2.5 pr-3 transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-sm motion-reduce:transition-none ${
-                unread ? "border-l-[10px] pl-2 shadow-brut-sm" : "pl-3"
-              }`}
-            >
+          <li
+            key={c.id}
+            className={`relative flex items-center gap-3 border-[length:var(--stroke)] border-ink bg-card py-2.5 pr-3 transition-transform focus-within:-translate-x-0.5 focus-within:-translate-y-0.5 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-sm motion-reduce:transition-none ${
+              unread ? "border-l-[10px] pl-2 shadow-brut-sm" : "pl-3"
+            }`}
+          >
+            <Link href={`/profile/${c.other.id}`} aria-label={`${c.other.name}’s profile`} className="relative z-10 shrink-0 rounded-full">
               <Avatar author={c.other} />
+            </Link>
+            <Link href={`/messages/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']">
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="flex items-baseline gap-2">
                   <p className={`truncate text-sm ${unread ? "font-bold" : "font-semibold"}`}>{c.other.name}</p>

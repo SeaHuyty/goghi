@@ -2,7 +2,6 @@ import { Svg, type ShapeProps } from "./svg";
 
 const line = { fill: "none", stroke: "currentColor", vectorEffect: "non-scaling-stroke" as const };
 
-/** Wireframe globe: an outline, meridians as ellipses, parallels as flattened ellipses. */
 export function WireGlobe({ className, strokeWidth = 1.5 }: ShapeProps & { strokeWidth?: number }) {
   const meridians = [12, 26, 38];
   const parallels = [-30, -15, 0, 15, 30];
@@ -23,9 +22,7 @@ export function WireGlobe({ className, strokeWidth = 1.5 }: ShapeProps & { strok
   );
 }
 
-/** A floor grid receding to a vanishing point (synthwave-style). */
 export function PerspectiveGrid({ className, strokeWidth = 1.2 }: ShapeProps & { strokeWidth?: number }) {
-  // Horizontal lines get closer together towards the horizon (y = 0).
   const rows = [0, 3, 7, 12, 19, 28, 40, 56, 76, 100];
   const cols = 14;
   return (
@@ -43,7 +40,6 @@ export function PerspectiveGrid({ className, strokeWidth = 1.2 }: ShapeProps & {
   );
 }
 
-/** Square tunnel: nested squares with corner lines, looking down a corridor. */
 export function Tunnel({ className, strokeWidth = 1.5 }: ShapeProps & { strokeWidth?: number }) {
   const insets = [2, 14, 24, 32, 38, 42];
   return (
@@ -58,7 +54,6 @@ export function Tunnel({ className, strokeWidth = 1.5 }: ShapeProps & { strokeWi
   );
 }
 
-/** Concentric circles, optionally with a solid core. */
 export function Rings({ className, count = 5, core = true }: ShapeProps & { count?: number; core?: boolean }) {
   return (
     <Svg viewBox="0 0 100 100" className={className}>
@@ -72,7 +67,6 @@ export function Rings({ className, count = 5, core = true }: ShapeProps & { coun
   );
 }
 
-/** Archimedean spiral drawn as a single path. */
 export function Spiral({ className, turns = 5, strokeWidth = 3 }: ShapeProps & { turns?: number; strokeWidth?: number }) {
   const steps = turns * 40;
   let d = "";
@@ -88,7 +82,6 @@ export function Spiral({ className, turns = 5, strokeWidth = 3 }: ShapeProps & {
   );
 }
 
-/** Stacked flat rings, like a coil seen from the side. */
 export function Coil({ className, count = 7 }: ShapeProps & { count?: number }) {
   return (
     <Svg viewBox="0 0 100 100" className={className}>

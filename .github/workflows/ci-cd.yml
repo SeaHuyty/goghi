@@ -1,7 +1,5 @@
 name: CI/CD
 
-# CI runs on every push and pull request.
-# CD (push images to Docker Hub, then deploy) runs only for pushes to main and version tags.
 on:
   push:
     branches: ["**"]
@@ -72,14 +70,48 @@ jobs:
                      http://localhost:8083/health http://localhost:3000/; do
             echo "GET $url"; curl -fsS -o /dev/null "$url"
           done
+      - name: Check the pages
+        run: |
+          # Landing and login render for guests; app pages send a guest to the login page.
+          curl -fsS -o /dev/null http://localhost:3000/
+          curl -fsS -o /dev/null http://localhost:3000/login
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/feed)" = 307
       - name: Check metrics and request logs
         run: |
-          for port in 8081 8082 8083; do
+          for port in 8081 8082 8083 8084 8085; do
             echo "GET :$port/metrics"
             curl -fsS "http://localhost:$port/metrics" | grep -q '^http_requests_total{'
           done
           curl -fsS -o /dev/null -H 'X-Request-ID: ci-smoke-1' http://localhost:8081/posts
           docker compose logs post-service | grep -q '"request_id":"ci-smoke-1"'
+      - name: Check login, access control and notifications end to end
+        run: |
+          set -euo pipefail
+          login() {
+            curl -fsS -X POST http://localhost:8084/auth/login -H 'Content-Type: application/json' \
+              -d "{\"email\":\"$1\",\"password\":\"password123\"}" | jq -er .access_token
+          }
+          code() { curl -s -o /dev/null -w '%{http_code}' "$@"; }
+
+          test "$(code -X POST http://localhost:8084/auth/login -H 'Content-Type: application/json' \
+            -d '{"email":"dara@goghi.dev","password":"nope"}')" = 401
+          test "$(code -X POST http://localhost:8081/post -H 'Content-Type: application/json' -d '{"caption":"x"}')" = 401
+          test "$(code http://localhost:8085/notifications)" = 401
+
+          SOKHA=$(login sokha@goghi.dev)
+          DARA=$(login dara@goghi.dev)
+          POST=$(curl -fsS -X POST http://localhost:8081/post -H "Authorization: Bearer $SOKHA" \
+            -H 'Content-Type: application/json' -d '{"caption":"ci smoke post"}' | jq -er .id)
+          curl -fsS -o /dev/null -X POST "http://localhost:8081/post/$POST/likes" -H "Authorization: Bearer $DARA"
+          test "$(code -X DELETE "http://localhost:8081/post/$POST" -H "Authorization: Bearer $DARA")" = 403
+          for _ in $(seq 1 20); do
+            if curl -fsS http://localhost:8085/notifications -H "Authorization: Bearer $SOKHA" \
+              | jq -e --arg p "$POST" 'any(.[]; .type == "post.liked" and .post_id == $p)' >/dev/null; then
+              echo "notification delivered"; exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::post.liked notification never arrived"; exit 1
       - name: Validate Prometheus config
         run: >
           docker run --rm --entrypoint promtool -v "$PWD/monitoring:/monitoring:ro"
@@ -97,8 +129,6 @@ jobs:
     if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-latest
     env:
-      # Until both Docker Hub secrets exist, every step below skips with a notice instead of
-      # failing, so main stays green before the repo owner adds them.
       HUB_READY: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
     strategy:
       fail-fast: false
@@ -113,6 +143,12 @@ jobs:
           - name: message-service
             context: go-services
             file: go-services/services/message-service/Dockerfile
+          - name: auth-service
+            context: go-services
+            file: go-services/services/auth-service/Dockerfile
+          - name: notification-service
+            context: go-services
+            file: go-services/services/notification-service/Dockerfile
           - name: frontend
             context: frontend
             file: frontend/Dockerfile
@@ -151,10 +187,6 @@ jobs:
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
 
   deploy:
-    # Redeploys the 3 Go services from the images that `publish` just pushed, then checks /health.
-    # Every platform step skips itself (with a notice) until its secret exists, so the pipeline stays
-    # green before the platforms are set up. Setup guide: docs/deploy/platforms.md
-    # The frontend is not deployed here: Vercel's Git integration builds it on every push.
     name: Deploy (Render, Koyeb, Railway)
     needs: publish
     if: github.ref == 'refs/heads/main'
@@ -164,23 +196,19 @@ jobs:
       DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - name: Image tag
-        # docker/metadata-action's type=sha,format=short tag is "sha-" + the first 7 characters of the commit.
         run: echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
 
       - name: user-service -> Render (deploy hook)
         env:
           HOOK_USER: ${{ secrets.RENDER_DEPLOY_HOOK_USER_SERVICE }}
-          # Only used if message-service is moved to Render (fallback in docs/deploy/platforms.md).
           HOOK_MESSAGE: ${{ secrets.RENDER_DEPLOY_HOOK_MESSAGE_SERVICE }}
         run: |
-          deploy() {  # service hook
+          deploy() {
             local svc=$1 hook=$2 img code
             if [ -z "$hook" ]; then
               echo "::notice title=Render skipped ($svc)::Secret RENDER_DEPLOY_HOOK_${3} is not set."
               return 0
             fi
-            # imgURL deploys this exact tag. Render requires everything except the tag to match the
-            # service's image URL, so the service must use docker.io/<user>/goghi-<service>:latest.
             img="docker.io%2F${DOCKERHUB_USERNAME}%2Fgoghi-${svc}%3A${TAG}"
             code=$(curl -sS -o /tmp/render.json -w '%{http_code}' -X POST "${hook}&imgURL=${img}")
             if [ "$code" = "400" ]; then
@@ -222,8 +250,6 @@ jobs:
             echo "::notice title=Railway skipped::Secret RAILWAY_TOKEN is not set."
             exit 0
           fi
-          # The Railway service uses <user>/goghi-message-service:latest. A redeploy pulls the tag
-          # again, so it picks up the image that publish just pushed as :latest.
           npx -y @railway/cli@latest redeploy --service "$RAILWAY_SERVICE" --yes
 
       - name: Smoke test public /health URLs
@@ -234,8 +260,7 @@ jobs:
           MESSAGE_SERVICE_URL: ${{ vars.MESSAGE_SERVICE_URL || secrets.MESSAGE_SERVICE_URL }}
           FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL }}
         run: |
-          # Free services sleep when idle and need up to ~1 minute to wake, so retry for 3 minutes.
-          check() {  # name url
+          check() {
             local name=$1 url=${2%/} deadline=$((SECONDS + 180))
             until curl -fsS --max-time 30 -o /dev/null "$url"; do
               if [ "$SECONDS" -ge "$deadline" ]; then

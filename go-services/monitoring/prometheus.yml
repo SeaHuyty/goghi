@@ -1,4 +1,3 @@
-# Prometheus scrapes GET /metrics on the 3 Go services every 5 seconds (Compose network names).
 global:
   scrape_interval: 5s
   evaluation_interval: 5s
@@ -10,3 +9,7 @@ scrape_configs:
     static_configs: [{ targets: ["post-service:8081"] }]
   - job_name: message-service
     static_configs: [{ targets: ["message-service:8083"] }]
+  - job_name: auth-service
+    static_configs: [{ targets: ["auth-service:8084"] }]
+  - job_name: notification-service
+    static_configs: [{ targets: ["notification-service:8085"] }]

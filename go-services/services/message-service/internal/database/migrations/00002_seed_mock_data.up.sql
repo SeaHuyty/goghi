@@ -1,9 +1,3 @@
--- Mock data for local development. Runs once on a fresh volume
--- (docker-entrypoint-initdb.d). User ids match user-service's seed data.
--- Dara    8d41b6f0-2c97-4a3e-b5d8-0e6f93a1c702 (CURRENT_USER_ID in the frontend)
--- Sokha   3f2a9c1e-7b64-4d8a-9e21-5c0a1b7d4e01
--- Lina    c7e05a92-91d3-4f6b-8a14-3b2d7c5e9f03
-
 INSERT INTO conversations (id, user_a, user_b, created_at, last_message_at) VALUES
   ('d0c00000-0000-4000-8000-000000000001',
    LEAST('8d41b6f0-2c97-4a3e-b5d8-0e6f93a1c702'::uuid, '3f2a9c1e-7b64-4d8a-9e21-5c0a1b7d4e01'::uuid),

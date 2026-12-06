@@ -3,7 +3,10 @@ package follow
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"strings"
+
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type Service struct {
@@ -17,7 +20,7 @@ func NewService(db *sql.DB) *Service {
 func (s *Service) Follow(ctx context.Context, in FollowInput) (*Follower, error) {
 	in.UserID = strings.TrimSpace(in.UserID)
 	in.FollowerID = strings.TrimSpace(in.FollowerID)
-	if in.UserID == "" || in.FollowerID == "" {
+	if in.UserID == "" || in.FollowerID == "" || in.UserID == in.FollowerID {
 		return nil, ErrInvalidInput
 	}
 	var f Follower
@@ -28,6 +31,15 @@ func (s *Service) Follow(ctx context.Context, in FollowInput) (*Follower, error)
 		in.UserID, in.FollowerID,
 	).Scan(&f.ID, &f.UserID, &f.FollowerID, &f.CreatedAt)
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			switch pgErr.Code {
+			case "23505":
+				return nil, ErrAlreadyFollowing
+			case "23503", "22P02":
+				return nil, ErrNotFound
+			}
+		}
 		return nil, err
 	}
 	return &f, nil
@@ -40,7 +52,7 @@ func (s *Service) Unfollow(ctx context.Context, in FollowInput) error {
 		return ErrInvalidInput
 	}
 	res, err := s.db.ExecContext(ctx, `
-		DELETE FROM followers WHERE user_id = $1 AND follower_id = $2`, 
+		DELETE FROM followers WHERE user_id = $1 AND follower_id = $2`,
 		in.UserID, in.FollowerID,
 	)
 	if err != nil {

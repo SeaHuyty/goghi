@@ -2,7 +2,6 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { Rings, Sparkle, Starburst } from "./shapes";
 
-/** Illustrations: Open Doodles by Pablo Stanley (CC0), stored in /public/illustrations, shown in greyscale. */
 export type Doodle = "unboxing" | "reading" | "coffee" | "selfie" | "groovy" | "plant" | "levitate" | "meditating";
 
 export function EmptyState({

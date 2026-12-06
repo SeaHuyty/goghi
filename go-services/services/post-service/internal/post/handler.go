@@ -3,16 +3,19 @@ package post
 import (
 	"net/http"
 
+	"github.com/SeaHuyty/goghi/internal/auth"
+	"github.com/SeaHuyty/goghi/internal/events"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/common"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/jsonutil"
 )
 
 type Handler struct {
-	svc *Service
+	svc    *Service
+	events events.Publisher
 }
 
-func NewHandler(svc *Service) *Handler {
-	return &Handler{svc: svc}
+func NewHandler(svc *Service, pub events.Publisher) *Handler {
+	return &Handler{svc: svc, events: pub}
 }
 
 func RegisterRoutes(mux *http.ServeMux, h *Handler) {
@@ -21,6 +24,7 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("DELETE /post/{id}", h.Delete)
 	mux.HandleFunc("GET /posts", h.List)
 	mux.HandleFunc("GET /posts/{id}", h.ListByUser) // posts by user id
+	mux.HandleFunc("DELETE /post/{id}/repost", h.UndoRepost)
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
@@ -28,16 +32,23 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if !common.Decode(w, r, &in) {
 		return
 	}
+	in.UserID = auth.UserID(r.Context())
 	p, err := h.svc.Create(r.Context(), in)
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
 	}
+	// Tell the original author that their post was reposted or quoted (not when it is their own).
+	if p.Original != nil && p.Original.UserID != p.UserID {
+		e := events.New(events.PostReposted, p.UserID, p.Original.UserID)
+		e.PostID = p.Original.ID
+		h.events.Publish(r.Context(), e)
+	}
 	jsonutil.WriteJSON(w, http.StatusCreated, p)
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
-	p, err := h.svc.Get(r.Context(), r.PathValue("id"))
+	p, err := h.svc.Get(r.Context(), r.PathValue("id"), auth.UserID(r.Context()))
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -50,7 +61,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	posts, err := h.svc.List(r.Context(), page)
+	posts, err := h.svc.List(r.Context(), auth.UserID(r.Context()), page)
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -63,7 +74,7 @@ func (h *Handler) ListByUser(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	posts, err := h.svc.ListByUser(r.Context(), r.PathValue("id"), page)
+	posts, err := h.svc.ListByUser(r.Context(), r.PathValue("id"), auth.UserID(r.Context()), page)
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -72,7 +83,18 @@ func (h *Handler) ListByUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	if err := h.svc.Delete(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.svc.Delete(r.Context(), r.PathValue("id"), auth.UserID(r.Context())); err != nil {
+		common.WriteServiceError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// UndoRepost handles DELETE /post/{id}/repost with body {user_id}.
+func (h *Handler) UndoRepost(w http.ResponseWriter, r *http.Request) {
+	// The user comes from the access token, never from the request body.
+	in := UndoRepostInput{UserID: auth.UserID(r.Context())}
+	if err := h.svc.UndoRepost(r.Context(), r.PathValue("id"), in); err != nil {
 		common.WriteServiceError(w, err)
 		return
 	}

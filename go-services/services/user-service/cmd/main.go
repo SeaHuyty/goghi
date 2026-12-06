@@ -1,10 +1,16 @@
 package main
 
 import (
+	"context"
 	"log"
 	"log/slog"
 	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
 
+	"github.com/SeaHuyty/goghi/internal/auth"
+	"github.com/SeaHuyty/goghi/internal/events"
 	"github.com/SeaHuyty/goghi/internal/observability"
 
 	database "github.com/SeaHuyty/goghi/services/user-service/internal/database"
@@ -13,8 +19,20 @@ import (
 )
 
 func main() {
-	obs := observability.New("user-service") // JSON logs + Prometheus metrics
+	obs := observability.New("user-service")
 	slog.SetDefault(obs.Logger)
+
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	signer, err := auth.SignerFromEnv()
+	if err != nil {
+		log.Fatal(err)
+	}
+	internalToken, err := auth.InternalTokenFromEnv()
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	db, err := database.ConnectToDatabase()
 	if err != nil {
@@ -22,16 +40,26 @@ func main() {
 	}
 	defer db.Close()
 
+	pub, closeEvents, err := events.PublisherFromEnv(ctx, "user-service", obs.Logger)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer closeEvents()
+
 	mux := http.NewServeMux()
 	mux.Handle("GET /metrics", obs.MetricsHandler())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("User Service is up!"))
 	})
-	user.RegisterRoutes(mux, user.NewHandler(user.NewService(db)))
-	follow.RegisterRoutes(mux, follow.NewHandler(follow.NewService(db)))
+	user.RegisterRoutes(mux, user.NewHandler(user.NewService(db), internalToken))
+	follow.RegisterRoutes(mux, follow.NewHandler(follow.NewService(db), pub))
+
+	public := func(r *http.Request) bool {
+		return auth.ReadsArePublic(r) || (r.Method == http.MethodPost && r.URL.Path == "/users")
+	}
 
 	slog.Info("user-service listening", "port", 8082)
-	if err := http.ListenAndServe(":8082", obs.Middleware(mux)); err != nil {
+	if err := http.ListenAndServe(":8082", obs.Middleware(signer.Middleware(public, mux))); err != nil {
 		log.Fatal(err)
 	}
 }

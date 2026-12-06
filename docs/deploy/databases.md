@@ -89,7 +89,17 @@ scripts/migrate.sh user             # runs 0000N_*.up.sql in order, each file in
 unset DATABASE_URL
 ```
 
-Repeat with `post` (Supabase session pooler URL) and `message` (Aiven URI). Expected output:
+Repeat with `post` (Supabase session pooler URL) and `message` (Aiven URI). The script records what it has applied, so after pulling new migrations (e.g. `00004_reposts_music_comment_images` for reposts, music and comment photos) just run `scripts/migrate.sh post` again: only the new file runs.
+
+**Local Docker databases** run the migration files only when their volume is first created. To add a new file to an existing local database without losing data:
+
+```bash
+cd go-services
+docker compose exec -T postgres-post-service psql -U postgres -d post_service_db \
+  < services/post-service/internal/database/migrations/00004_reposts_music_comment_images.up.sql
+```
+
+Expected output of `migrate.sh`:
 
 ```
 Service : user-service

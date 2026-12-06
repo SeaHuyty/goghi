@@ -1,11 +1,40 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import type { Profile } from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { PlusIcon, SendIcon } from "@/components/ui/Icons";
 import { Asterisk, DotGrid, PerspectiveGrid, Rings, Sparkle, WireGlobe } from "@/components/ui/shapes";
+import { Tag } from "@/components/ui/Label";
 import { TitleBar } from "@/components/ui/Window";
 
-export function ProfileHeader({ profile }: { profile: Profile }) {
+/** The viewer's own profile actions; profile editing doesn't exist yet, so offer the actions that do. */
+function OwnActions() {
+  return (
+    <>
+      <Link href="/messages" className="nb-btn px-3 py-2 text-xs" aria-label="Messages">
+        <SendIcon className="size-4" />
+        <span className="hidden sm:inline">Messages</span>
+      </Link>
+      <Link href="/feed#compose" className="nb-btn nb-btn-primary px-3.5 py-2 text-xs">
+        <PlusIcon className="size-4" /> New post
+      </Link>
+    </>
+  );
+}
+
+/**
+ * Banner, avatar, name, bio and counts. Without `actions` it is the viewer's own profile;
+ * someone else's profile passes Follow / Message buttons and whether they follow the viewer.
+ */
+export function ProfileHeader({
+  profile,
+  actions,
+  followsYou = false,
+}: {
+  profile: Profile;
+  actions?: ReactNode;
+  followsYou?: boolean;
+}) {
   const { user, posts, follower_count, following_count } = profile;
   const stats = [
     { label: "Posts", value: posts.length },
@@ -16,9 +45,8 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
 
   return (
     <section className="nb-card overflow-hidden" aria-labelledby="profile-name">
-      <TitleBar title="my profile" code={user.id} />
+      <TitleBar title={actions ? "profile" : "my profile"} code={user.id} />
 
-      {/* black banner with wireframe decorations */}
       <div className="nb-ink relative h-36 overflow-hidden border-b-[length:var(--stroke)] border-ink sm:h-44" aria-hidden>
         <PerspectiveGrid className="absolute inset-x-0 bottom-0 h-20 w-full text-white/40 sm:h-24" />
         <WireGlobe className="absolute -top-6 right-6 size-32 text-white sm:right-14 sm:size-40" />
@@ -33,23 +61,17 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           <div className="relative z-10 rounded-full bg-card p-1">
             <Avatar author={user} size="xl" ring />
           </div>
-          {/* Profile editing doesn't exist yet, so offer the actions that do. */}
-          <div className="relative z-10 flex gap-2">
-            <Link href="/messages" className="nb-btn px-3 py-2 text-xs" aria-label="Messages">
-              <SendIcon className="size-4" />
-              <span className="hidden sm:inline">Messages</span>
-            </Link>
-            <Link href="/#compose" className="nb-btn nb-btn-primary px-3.5 py-2 text-xs">
-              <PlusIcon className="size-4" /> New post
-            </Link>
-          </div>
+          <div className="relative z-10 flex items-start gap-2">{actions ?? <OwnActions />}</div>
         </div>
 
         <div className="mt-4 leading-tight">
           <h1 id="profile-name" className="text-3xl leading-none sm:text-4xl">
             {user.name}
           </h1>
-          <p className="nb-caption mt-2 font-bold text-muted">Joined {joined}</p>
+          <p className="mt-2 flex flex-wrap items-center gap-2">
+            <span className="nb-caption font-bold text-muted">Joined {joined}</span>
+            {followsYou && <Tag solid>Follows you</Tag>}
+          </p>
           {user.bio && <p className="mt-3 max-w-prose text-sm">{user.bio}</p>}
         </div>
 

@@ -50,8 +50,8 @@ func (s *Service) Get(ctx context.Context, id string) (*User, error) {
 	err := s.db.QueryRowContext(ctx,
 		`SELECT  id, name, COALESCE(bio, ''), COALESCE(image_url, ''), email, created_at, updated_at
 		 FROM users WHERE id = $1`, id,
-		).Scan(&u.ID, &u.Name, &u.Bio, &u.ImageURL, &u.Email, &u.CreatedAt, &u.UpdatedAt)
-	
+	).Scan(&u.ID, &u.Name, &u.Bio, &u.ImageURL, &u.Email, &u.CreatedAt, &u.UpdatedAt)
+
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
@@ -62,19 +62,63 @@ func (s *Service) Get(ctx context.Context, id string) (*User, error) {
 }
 
 func (s *Service) Update(ctx context.Context, id string, in UserInput) (*User, error) {
+	in.Name = strings.TrimSpace(in.Name)
+	in.Email = strings.ToLower(strings.TrimSpace(in.Email))
+	if in.Name == "" || in.Email == "" {
+		return nil, ErrInvalidInput
+	}
+	hash := ""
+	if in.Password != "" {
+		h, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
+		if err != nil {
+			return nil, err
+		}
+		hash = string(h)
+	}
+
 	var u User
 	err := s.db.QueryRowContext(ctx,
-		`UPDATE users SET name = $1, bio = $2, image_url = NULLIF($3, ''), email = $4, password = $5, updated_at = CURRENT_TIMESTAMP
+		`UPDATE users SET name = $1, bio = $2, image_url = NULLIF($3, ''), email = $4,
+		        password = COALESCE(NULLIF($5, ''), password), updated_at = CURRENT_TIMESTAMP
 		 WHERE id = $6
 		 RETURNING id, name, COALESCE(bio, ''), COALESCE(image_url, ''), email, created_at, updated_at`,
-		in.Name, in.Bio, in.ImageURL, in.Email, in.Password, id,
+		in.Name, in.Bio, in.ImageURL, in.Email, hash, id,
 	).Scan(&u.ID, &u.Name, &u.Bio, &u.ImageURL, &u.Email, &u.CreatedAt, &u.UpdatedAt)
 
 	if err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, ErrNotFound
 		}
+		if strings.Contains(err.Error(), "SQLSTATE 23505") {
+			return nil, ErrEmailTaken
+		}
 		return nil, err
+	}
+	return &u, nil
+}
+
+var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("goghi-dummy-password"), bcrypt.DefaultCost)
+
+func (s *Service) VerifyCredentials(ctx context.Context, email, password string) (*User, error) {
+	email = strings.ToLower(strings.TrimSpace(email))
+	if email == "" || password == "" {
+		return nil, ErrInvalidCredentials
+	}
+	var u User
+	var hash string
+	err := s.db.QueryRowContext(ctx,
+		`SELECT id, name, COALESCE(bio, ''), COALESCE(image_url, ''), email, password, created_at, updated_at
+		 FROM users WHERE email = $1`, email,
+	).Scan(&u.ID, &u.Name, &u.Bio, &u.ImageURL, &u.Email, &hash, &u.CreatedAt, &u.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		_ = bcrypt.CompareHashAndPassword(dummyHash, []byte(password))
+		return nil, ErrInvalidCredentials
+	}
+	if err != nil {
+		return nil, err
+	}
+	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(password)) != nil {
+		return nil, ErrInvalidCredentials
 	}
 	return &u, nil
 }

@@ -8,10 +8,6 @@ const tones = {
 } as const;
 export type Tone = keyof typeof tones;
 
-/**
- * Panel header strip: an asterisk, a mono label, optional extra content, and a small barcode (decorative).
- * Black by default, so every panel gets a strong top edge like a printed spec sheet.
- */
 export function TitleBar({
   title,
   tone = "ink",
@@ -21,7 +17,6 @@ export function TitleBar({
   title: ReactNode;
   tone?: Tone;
   children?: ReactNode;
-  /** Seed for the decorative barcode; the title is used when it is a string. */
   code?: string;
 }) {
   return (
@@ -34,7 +29,6 @@ export function TitleBar({
   );
 }
 
-/** A bordered panel with a header strip. */
 export function Window({
   title,
   tone,
@@ -60,7 +54,6 @@ export function Window({
   );
 }
 
-/** Segmented progress pill used while things load. */
 export function LoadingBar({ label = "Loading" }: { label?: string }) {
   return (
     <div className="flex flex-col items-center gap-3 py-6" role="status">

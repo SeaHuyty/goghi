@@ -1,6 +1,6 @@
 # Logging and metrics
 
-All three Go services share one package, `go-services/internal/observability`, so they log and measure requests the same way. Each `cmd/main.go` adds three things: the logger, `GET /metrics`, and the middleware around the router.
+All Go services share one package, `go-services/internal/observability`, so they log and measure requests the same way. Each `cmd/main.go` adds three things: the logger, `GET /metrics`, and the middleware around the router.
 
 ```mermaid
 flowchart LR
