@@ -1,38 +1,49 @@
 "use client"
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import type { User } from "@/lib/types";
-import { addPost } from "@/lib/api/actions";
+import { addPost, uploadImage } from "@/lib/api/actions";
 import { Avatar } from "@/components/ui/Avatar";
 import { ImageIcon } from "@/components/ui/Icons";
 
 const MAX_IMAGES = 10;
-// Design-only for now. TODO(you): open a create-post flow -> POST /post {caption, user_id, images:[{url}]}
+// Keep in sync with MaxUploadSize and the allowed types in post-service.
+const MAX_FILE_SIZE = 5 * 1024 * 1024;
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+
+type Picked = { file: File; preview: string };
+
 export function Composer({ user }: { user: User }) {
   const [open, setOpen] = useState(false);
-  const [imageUrls, setImageUrls] = useState<string[]>([])
-  const [draftUrl, setDraftUrl] = useState("");
+  const [images, setImages] = useState<Picked[]>([]);
+  const [notice, setNotice] = useState("");
   const [caption, setCaption] = useState("");
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
+  const fileInput = useRef<HTMLInputElement>(null);
 
-  function addImage() {
-    const url = draftUrl.trim();
-    try {
-      const u = new URL(url);
-      if (u.protocol !== "http:" && u.protocol !== "https:") return;
-    } catch {
-      return;
-    }
-    if (imageUrls.length >= MAX_IMAGES) return;
-    setImageUrls([...imageUrls, url]);
-    setDraftUrl("");
+  function addImages(files: FileList | null) {
+    const chosen = Array.from(files ?? []);
+    const valid = chosen.filter((f) => ACCEPTED_TYPES.includes(f.type) && f.size <= MAX_FILE_SIZE);
+    const added = valid.slice(0, MAX_IMAGES - images.length);
+    setImages([...images, ...added.map((file) => ({ file, preview: URL.createObjectURL(file) }))]);
+    setNotice(
+      added.length < chosen.length
+        ? `Some files were skipped. Use JPEG, PNG, GIF or WebP up to 5 MB, at most ${MAX_IMAGES} images.`
+        : "",
+    );
+  }
+
+  function removeImage(index: number) {
+    URL.revokeObjectURL(images[index].preview);
+    setImages(images.filter((_, i) => i !== index));
   }
 
   function reset() {
+    images.forEach((image) => URL.revokeObjectURL(image.preview));
     setCaption("");
-    setImageUrls([]);
-    setDraftUrl("");
+    setImages([]);
+    setNotice("");
     setFailed(false);
     setOpen(false);
   }
@@ -40,10 +51,18 @@ export function Composer({ user }: { user: User }) {
   function onSubmit(e: React.SubmitEvent) {
     e.preventDefault();
     if (!caption.trim() || pending) return;
+    setFailed(false);
 
     startTransition(async () => {
       try {
-        await addPost(caption, imageUrls);
+        // One at a time, so each request stays under the body size limit and the order is kept.
+        const urls: string[] = [];
+        for (const { file } of images) {
+          const formData = new FormData();
+          formData.append("file", file);
+          urls.push(await uploadImage(formData));
+        }
+        await addPost(caption, urls);
         reset();
       } catch {
         setFailed(true);
@@ -89,16 +108,18 @@ export function Composer({ user }: { user: User }) {
         />
       </div>
 
-      {imageUrls.length > 0 && (
+      {images.length > 0 && (
         <ul className="flex flex-wrap gap-2">
-          {imageUrls.map((url, i) => (
-            <li key={url + i} className="flex items-center gap-1 rounded-full bg-background py-1 pl-3 pr-1 text-xs">
-              <span className="max-w-48 truncate">{url}</span>
+          {images.map((image, i) => (
+            <li key={image.preview} className="relative">
+              {/* eslint-disable-next-line @next/next/no-img-element -- local blob preview */}
+              <img src={image.preview} alt={image.file.name} className="size-20 rounded-2xl object-cover ring-1 ring-border" />
               <button
                 type="button"
-                aria-label="Remove image"
-                onClick={() => setImageUrls(imageUrls.filter((_, j) => j !== i))}
-                className="grid size-5 place-items-center rounded-full hover:bg-border"
+                aria-label={`Remove ${image.file.name}`}
+                disabled={pending}
+                onClick={() => removeImage(i)}
+                className="absolute right-1 top-1 grid size-6 place-items-center rounded-full bg-foreground text-background disabled:opacity-25"
               >
                 ×
               </button>
@@ -107,33 +128,33 @@ export function Composer({ user }: { user: User }) {
         </ul>
       )}
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <input
-          value={draftUrl}
-          onChange={(e) => setDraftUrl(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              e.preventDefault();
-              addImage();
-            }
+          ref={fileInput}
+          type="file"
+          accept={ACCEPTED_TYPES.join(",")}
+          multiple
+          hidden
+          onChange={(e) => {
+            addImages(e.target.files);
+            e.target.value = ""; // allow picking the same file again
           }}
-          placeholder="Image URL (https://…)"
-          aria-label="Image URL"
-          className="h-10 min-w-0 flex-1 rounded-full bg-background px-4 text-sm placeholder:text-muted focus:outline-none"
         />
         <button
           type="button"
-          onClick={addImage}
-          disabled={!draftUrl.trim() || imageUrls.length >= MAX_IMAGES}
-          className="rounded-full bg-background px-4 py-2 text-sm font-semibold ring-1 ring-border disabled:opacity-25"
+          onClick={() => fileInput.current?.click()}
+          disabled={pending || images.length >= MAX_IMAGES}
+          className="flex items-center gap-2 rounded-full bg-background px-4 py-2 text-sm font-semibold ring-1 ring-border disabled:opacity-25"
         >
-          Add
+          <ImageIcon />
+          Add photos
         </button>
+        {notice && <span className="text-sm text-muted">{notice}</span>}
       </div>
 
       <div className="flex items-center justify-end gap-2">
         {failed && <span className="mr-auto text-sm text-muted">Couldn’t post. Try again.</span>}
-        <button type="button" onClick={reset} className="rounded-full px-4 py-2 text-sm font-semibold text-muted hover:opacity-80">
+        <button type="button" onClick={reset} disabled={pending} className="rounded-full px-4 py-2 text-sm font-semibold text-muted hover:opacity-80 disabled:opacity-25">
           Cancel
         </button>
         <button

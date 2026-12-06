@@ -55,6 +55,15 @@ export async function listReplies(commentId: string, page = 0): Promise<Comment[
   );
 }
 
+// Not using request(): it only sends JSON. fetch sets the multipart Content-Type for FormData itself.
+export async function uploadFile(file: File): Promise<string> {
+  const body = new FormData();
+  body.append("file", file);
+  const res = await fetch(`${POST_SERVICE}/uploads`, { method: "POST", body, cache: "no-store" });
+  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  return ((await res.json()) as { url: string }).url;
+}
+
 export function createPost(userId: string, caption: string, imageUrls: string[] = []) {
   return request<Post>(POST_SERVICE, `/post`, {
     method: "POST",

@@ -5,7 +5,7 @@ import type { CommentWithAuthor, FeedPost, Message } from "../types";
 import { getFeed, getReplies } from "./feed";
 import { follow } from "./follows";
 import { openConversation, postMessage } from "./messages";
-import { createComment, likePost, unlikePost, createPost } from "./posts";
+import { createComment, likePost, unlikePost, createPost, uploadFile } from "./posts";
 import { getCurrentUser, getCurrentUserId } from "./session";
 import { getUser, toAuthor } from "./users";
 import { ApiError } from "./http";
@@ -22,6 +22,12 @@ export async function setLiked(postId: string, liked: boolean) {
 export async function followUser(userId: string) {
   await follow(userId, await getCurrentUserId());
   revalidatePath("/");
+}
+
+export async function uploadImage(formData: FormData): Promise<string> {
+  const file = formData.get("file");
+  if (!(file instanceof File)) throw new Error("No file to upload.");
+  return uploadFile(file);
 }
 
 export async function addPost(caption: string, image_urls: string[]) {
