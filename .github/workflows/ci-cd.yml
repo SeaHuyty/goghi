@@ -72,6 +72,18 @@ jobs:
                      http://localhost:8083/health http://localhost:3000/; do
             echo "GET $url"; curl -fsS -o /dev/null "$url"
           done
+      - name: Check metrics and request logs
+        run: |
+          for port in 8081 8082 8083; do
+            echo "GET :$port/metrics"
+            curl -fsS "http://localhost:$port/metrics" | grep -q '^http_requests_total{'
+          done
+          curl -fsS -o /dev/null -H 'X-Request-ID: ci-smoke-1' http://localhost:8081/posts
+          docker compose logs post-service | grep -q '"request_id":"ci-smoke-1"'
+      - name: Validate Prometheus config
+        run: >
+          docker run --rm --entrypoint promtool -v "$PWD/monitoring:/monitoring:ro"
+          prom/prometheus:v3.16.0 check config /monitoring/prometheus.yml
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color

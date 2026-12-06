@@ -1,10 +1,12 @@
 package main
 
 import (
-	"fmt"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
+
+	"github.com/SeaHuyty/goghi/internal/observability"
 
 	"github.com/SeaHuyty/goghi/services/post-service/internal/comment"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/database"
@@ -22,6 +24,9 @@ func envOr(key, fallback string) string {
 }
 
 func main() {
+	obs := observability.New("post-service") // JSON logs + Prometheus metrics
+	slog.SetDefault(obs.Logger)
+
 	db, err := database.ConnectToDatabase()
 	if err != nil {
 		log.Fatal(err)
@@ -29,6 +34,7 @@ func main() {
 	defer db.Close()
 
 	mux := http.NewServeMux()
+	mux.Handle("GET /metrics", obs.MetricsHandler())
 	mux.HandleFunc("GET /health", func(w http.ResponseWriter, r *http.Request) {
 		w.Write([]byte("Post Service is up!"))
 	})
@@ -46,8 +52,8 @@ func main() {
 	}
 	image.RegisterUploadRoutes(mux, uploader)
 
-	fmt.Println("Post Service is running on port 8081...")
-	if err := http.ListenAndServe(":8081", mux); err != nil {
+	slog.Info("post-service listening", "port", 8081)
+	if err := http.ListenAndServe(":8081", obs.Middleware(mux)); err != nil {
 		log.Fatal(err)
 	}
 }
