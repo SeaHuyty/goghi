@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { signup } from "@/lib/api/auth-actions";
 import { AuthCard, FormError } from "@/components/auth/AuthCard";
 import { Field, PasswordField, Stagger, SubmitButton } from "@/components/auth/Fields";
+import { MailIcon, UserIcon } from "@/components/ui/Icons";
 
 /** Rubber stamp slammed onto the card while the account is being created. */
 function WelcomeStamp({ show }: { show: boolean }) {
@@ -49,6 +50,7 @@ export function SignupForm() {
           label="Name"
           name="name"
           autoComplete="name"
+          icon={<UserIcon />}
           required
           minLength={2}
           maxLength={60}
@@ -60,7 +62,11 @@ export function SignupForm() {
           label="Email"
           name="email"
           type="email"
+          inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          icon={<MailIcon />}
           required
           defaultValue={state?.fields?.email}
           errorId={errorId}

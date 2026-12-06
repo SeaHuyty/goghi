@@ -27,8 +27,15 @@ export async function Suggestions() {
             <ul className="divide-y-2 divide-ink">
               {people.map((p) => (
                 <li key={p.id} className="flex items-center gap-3 px-4 py-3">
-                  <Avatar author={p} size="sm" />
-                  <p className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</p>
+                  <Link href={`/profile/${p.id}`} className="group flex min-w-0 flex-1 items-center gap-3">
+                    <Avatar author={p} size="sm" />
+                    <span className="min-w-0 flex-1 leading-tight">
+                      <span className="block truncate text-sm font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-2">
+                        {p.name}
+                      </span>
+                      <span className="nb-caption block text-[10px] text-muted">Follows you</span>
+                    </span>
+                  </Link>
                   <FollowButton userId={p.id} name={p.name} />
                 </li>
               ))}
@@ -47,7 +54,7 @@ export async function Suggestions() {
             </p>
             <p className="text-sm text-grey-300">Your friends are waiting for your next post.</p>
             <Chevrons count={6} className="h-3 w-24 text-white" />
-            <Link href="/#compose" className="nb-btn mt-1 self-start bg-white px-4 py-2 text-xs text-ink">
+            <Link href="/feed#compose" className="nb-btn mt-1 self-start bg-white px-4 py-2 text-xs text-ink">
               <PlusIcon className="size-4" /> New post
             </Link>
           </div>

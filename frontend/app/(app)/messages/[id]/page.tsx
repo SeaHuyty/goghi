@@ -29,11 +29,25 @@ async function ThreadLoader({ params }: { params: PageProps<"/messages/[id]">["p
         <Link href="/messages" aria-label="Back to messages" className="nb-btn size-9 shrink-0">
           <BackIcon />
         </Link>
-        <Avatar author={other} size="sm" />
-        <div className="min-w-0 flex-1 leading-tight">
-          <h1 className="truncate text-lg">{other.name}</h1>
-          <p className="nb-caption text-grey-300">Direct message</p>
-        </div>
+        {user ? (
+          <Link href={`/profile/${other.id}`} className="group flex min-w-0 flex-1 items-center gap-3 rounded-full pr-2">
+            <Avatar author={other} size="sm" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <h1 className="truncate text-lg group-hover:underline group-hover:decoration-2 group-hover:underline-offset-4">{other.name}</h1>
+              <p className="nb-caption text-grey-300">
+                Direct message · <span className="underline decoration-1 underline-offset-2">View profile</span>
+              </p>
+            </div>
+          </Link>
+        ) : (
+          <>
+            <Avatar author={other} size="sm" />
+            <div className="min-w-0 flex-1 leading-tight">
+              <h1 className="truncate text-lg">{other.name}</h1>
+              <p className="nb-caption text-grey-300">Direct message</p>
+            </div>
+          </>
+        )}
         <Barcode seed={id} bars={14} className="hidden h-5 w-14 shrink-0 text-white sm:block" />
       </div>
       <ChatThread conversationId={id} me={me} other={other} initialMessages={messages} />

@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { login } from "@/lib/api/auth-actions";
 import { AuthCard, FormError } from "@/components/auth/AuthCard";
 import { Field, PasswordField, Stagger, SubmitButton } from "@/components/auth/Fields";
+import { MailIcon } from "@/components/ui/Icons";
 
 export function LoginForm({ next }: { next?: string }) {
   const [state, action, pending] = useActionState(login, null);
@@ -23,7 +24,11 @@ export function LoginForm({ next }: { next?: string }) {
           label="Email"
           name="email"
           type="email"
+          inputMode="email"
           autoComplete="email"
+          autoCapitalize="none"
+          spellCheck={false}
+          icon={<MailIcon />}
           required
           defaultValue={state?.fields?.email}
           errorId={errorId}
