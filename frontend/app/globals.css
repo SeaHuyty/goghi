@@ -320,6 +320,24 @@ body {
   }
 }
 
+/* ---------- browser autofill ----------
+   Chrome/Safari paint suggested values with a pale blue box that ignores our borders and radius.
+   Paint the field white again (inset shadow) and keep ink-coloured text. */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+  -webkit-text-fill-color: var(--ink);
+  caret-color: var(--ink);
+  -webkit-box-shadow: 0 0 0 1000px var(--white) inset;
+  box-shadow: 0 0 0 1000px var(--white) inset;
+  transition: background-color 99999s ease-in-out 0s;
+}
+input:autofill {
+  background-clip: content-box;
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
