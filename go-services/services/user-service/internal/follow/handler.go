@@ -5,15 +5,18 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/SeaHuyty/goghi/internal/auth"
+	"github.com/SeaHuyty/goghi/internal/events"
 	"github.com/SeaHuyty/goghi/services/user-service/internal/jsonutil"
 )
 
 type Handler struct {
-	svc *Service
+	svc    *Service
+	events events.Publisher
 }
 
-func NewHandler(svc *Service) *Handler {
-	return &Handler{svc: svc}
+func NewHandler(svc *Service, pub events.Publisher) *Handler {
+	return &Handler{svc: svc, events: pub}
 }
 
 func RegisterRoutes(mux *http.ServeMux, h *Handler) {
@@ -29,11 +32,22 @@ func (h *Handler) Follow(w http.ResponseWriter, r *http.Request) {
 		jsonutil.WriteError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
+	in.FollowerID = auth.UserID(r.Context())
 	f, err := h.svc.Follow(r.Context(), in)
 	if err != nil {
-		jsonutil.WriteError(w, http.StatusInternalServerError, err.Error())
+		switch {
+		case errors.Is(err, ErrInvalidInput):
+			jsonutil.WriteError(w, http.StatusBadRequest, err.Error())
+		case errors.Is(err, ErrAlreadyFollowing):
+			jsonutil.WriteError(w, http.StatusConflict, err.Error())
+		case errors.Is(err, ErrNotFound):
+			jsonutil.WriteError(w, http.StatusNotFound, "user not found")
+		default:
+			jsonutil.WriteError(w, http.StatusInternalServerError, "internal server error")
+		}
 		return
 	}
+	h.events.Publish(r.Context(), events.New(events.UserFollowed, f.FollowerID, f.UserID))
 	jsonutil.WriteJSON(w, http.StatusCreated, f)
 }
 
@@ -63,6 +77,7 @@ func (h *Handler) Unfollow(w http.ResponseWriter, r *http.Request) {
 		jsonutil.WriteError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
+	in.FollowerID = auth.UserID(r.Context())
 	err := h.svc.Unfollow(r.Context(), in)
 	if err != nil {
 		if errors.Is(err, ErrNotFound) {
@@ -72,5 +87,5 @@ func (h *Handler) Unfollow(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
-	jsonutil.WriteJSON(w, http.StatusNoContent, nil)
+	w.WriteHeader(http.StatusNoContent)
 }

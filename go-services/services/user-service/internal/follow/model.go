@@ -6,8 +6,9 @@ import (
 )
 
 var (
-	ErrNotFound = errors.New("follow relationship not found")
-	ErrInvalidInput = errors.New("invalid input")
+	ErrNotFound         = errors.New("follow relationship not found")
+	ErrInvalidInput     = errors.New("invalid input")
+	ErrAlreadyFollowing = errors.New("already following this user")
 )
 
 type Follower struct {
@@ -20,6 +21,6 @@ type Follower struct {
 }
 
 type FollowInput struct {
-	UserID     string `json:"user_id"`			// The ID of the user who is being followed
-	FollowerID string `json:"follower_id"`		// The ID of the user who is following
+	UserID     string `json:"user_id"`
+	FollowerID string `json:"follower_id"`
 }

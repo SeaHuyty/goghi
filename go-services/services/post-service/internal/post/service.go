@@ -22,7 +22,6 @@ func NewService(db *sql.DB) *Service {
 	return &Service{db: db}
 }
 
-// Like/comment counts are computed from the likes and comments tables (same database).
 const postSelect = `SELECT p.id, p.caption, p.user_id, p.created_at, p.updated_at,
 	(SELECT COUNT(*) FROM likes l WHERE l.post_id = p.id),
 	(SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id)
@@ -125,6 +124,9 @@ func (s *Service) List(ctx context.Context, page int) ([]*Post, error) {
 		pageSize, common.Offset(page, pageSize))
 }
 
-func (s *Service) Delete(ctx context.Context, id string) error {
-	return common.DeleteByID(ctx, s.db, `DELETE FROM posts WHERE id = $1`, id)
+func (s *Service) Delete(ctx context.Context, id, actorID string) error {
+	return common.DeleteOwned(ctx, s.db,
+		`DELETE FROM posts WHERE id = $1 AND user_id = $2`,
+		`SELECT EXISTS (SELECT 1 FROM posts WHERE id = $1)`,
+		id, actorID)
 }

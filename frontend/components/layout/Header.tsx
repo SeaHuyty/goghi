@@ -1,8 +1,32 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
+import { LogoutIcon } from "@/components/ui/Icons";
 import { Logo } from "@/components/ui/Logo";
 import { Asterisk, Barcode } from "@/components/ui/shapes";
+import { logout } from "@/lib/api/auth-actions";
+import { getUnreadCount } from "@/lib/api/notifications";
 import { MobileTabBar, NavLinks, NavLinksView } from "./NavLinks";
+
+async function NavWithCount() {
+  await connection();
+  return <NavLinks unread={await getUnreadCount()} />;
+}
+
+async function TabBarWithCount() {
+  await connection();
+  return <MobileTabBar unread={await getUnreadCount()} />;
+}
+
+function SignOutButton() {
+  return (
+    <form action={logout}>
+      <button type="submit" className="nb-btn px-2.5 py-1.5 text-xs" aria-label="Sign out" title="Sign out">
+        <LogoutIcon className="size-4" />
+      </button>
+    </form>
+  );
+}
 
 export function Header() {
   return (
@@ -18,15 +42,17 @@ export function Header() {
             <span className="nb-caption hidden text-muted md:inline">social / v1</span>
           </Link>
           <Barcode seed="goghi-header" bars={22} className="hidden h-5 w-20 lg:block" />
-          <Suspense fallback={<NavLinksView pathname={null} />}>
-            <NavLinks />
-          </Suspense>
+          <div className="flex items-center gap-2">
+            <Suspense fallback={<NavLinksView pathname={null} />}>
+              <NavWithCount />
+            </Suspense>
+            <SignOutButton />
+          </div>
         </div>
-        {/* hazard band under the header (decorative) */}
         <div className="nb-hazard h-1.5 border-t-2 border-ink" aria-hidden />
       </header>
       <Suspense fallback={null}>
-        <MobileTabBar />
+        <TabBarWithCount />
       </Suspense>
     </>
   );

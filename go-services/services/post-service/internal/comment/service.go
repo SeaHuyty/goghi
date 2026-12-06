@@ -112,6 +112,19 @@ func (s *Service) ListReplies(ctx context.Context, commentID string, page int) (
 	return scanComments(rows)
 }
 
-func (s *Service) Delete(ctx context.Context, id string) error {
-	return common.DeleteByID(ctx, s.db, `DELETE FROM comments WHERE id = $1`, id)
+func (s *Service) Delete(ctx context.Context, id, actorID string) error {
+	return common.DeleteOwned(ctx, s.db,
+		`DELETE FROM comments c WHERE c.id = $1
+		   AND (c.user_id = $2 OR EXISTS (SELECT 1 FROM posts p WHERE p.id = c.post_id AND p.user_id = $2))`,
+		`SELECT EXISTS (SELECT 1 FROM comments WHERE id = $1)`,
+		id, actorID)
+}
+
+func (s *Service) Recipients(ctx context.Context, c *Comment) (postOwner, parentOwner string, err error) {
+	err = s.db.QueryRowContext(ctx,
+		`SELECT p.user_id, COALESCE((SELECT user_id::text FROM comments WHERE id = $2), '')
+		 FROM posts p WHERE p.id = $1`,
+		c.PostID, c.ParentID,
+	).Scan(&postOwner, &parentOwner)
+	return postOwner, parentOwner, err
 }

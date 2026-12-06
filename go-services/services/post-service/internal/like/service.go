@@ -90,3 +90,9 @@ func (s *Service) List(ctx context.Context, postID string) ([]*Like, error) {
 	}
 	return likes, rows.Err()
 }
+
+func (s *Service) PostOwner(ctx context.Context, postID string) (string, error) {
+	var owner string
+	err := s.db.QueryRowContext(ctx, `SELECT user_id FROM posts WHERE id = $1`, postID).Scan(&owner)
+	return owner, err
+}

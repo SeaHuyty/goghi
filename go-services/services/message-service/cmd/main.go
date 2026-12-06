@@ -5,6 +5,7 @@ import (
 	"log/slog"
 	"net/http"
 
+	"github.com/SeaHuyty/goghi/internal/auth"
 	"github.com/SeaHuyty/goghi/internal/observability"
 
 	"github.com/SeaHuyty/goghi/services/message-service/internal/conversation"
@@ -13,8 +14,13 @@ import (
 )
 
 func main() {
-	obs := observability.New("message-service") // JSON logs + Prometheus metrics
+	obs := observability.New("message-service")
 	slog.SetDefault(obs.Logger)
+
+	signer, err := auth.SignerFromEnv()
+	if err != nil {
+		log.Fatal(err)
+	}
 
 	db, err := database.ConnectToDatabase()
 	if err != nil {
@@ -31,7 +37,7 @@ func main() {
 	message.RegisterRoutes(mux, message.NewHandler(message.NewService(db)))
 
 	slog.Info("message-service listening", "port", 8083)
-	if err := http.ListenAndServe(":8083", obs.Middleware(mux)); err != nil {
+	if err := http.ListenAndServe(":8083", obs.Middleware(signer.Middleware(auth.NothingIsPublic, mux))); err != nil {
 		log.Fatal(err)
 	}
 }

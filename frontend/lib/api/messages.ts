@@ -10,39 +10,36 @@ export async function listConversations(userId: string): Promise<Conversation[]>
   return (await request<Conversation[] | null>(MESSAGE_SERVICE, `/users/${enc(userId)}/conversations`)) ?? [];
 }
 
-export async function getConversation(id: string, userId: string): Promise<Conversation | null> {
+export async function getConversation(id: string): Promise<Conversation | null> {
   try {
-    return await request<Conversation>(MESSAGE_SERVICE, `/conversations/${enc(id)}?user_id=${enc(userId)}`);
+    return await request<Conversation>(MESSAGE_SERVICE, `/conversations/${enc(id)}`);
   } catch (e) {
     if (e instanceof ApiError && [400, 403, 404].includes(e.status)) return null;
     throw e;
   }
 }
 
-export function openConversation(userId: string, otherUserId: string) {
+export function openConversation(otherUserId: string) {
   return request<Conversation>(MESSAGE_SERVICE, `/conversations`, {
     method: "POST",
-    body: { user_id: userId, other_user_id: otherUserId },
+    body: { other_user_id: otherUserId },
   });
 }
 
-export async function listMessages(conversationId: string, userId: string, after?: string): Promise<Message[]> {
-  const q = `user_id=${enc(userId)}${after ? `&after=${enc(after)}` : ""}`;
-  return (await request<Message[] | null>(MESSAGE_SERVICE, `/conversations/${enc(conversationId)}/messages?${q}`)) ?? [];
+export async function listMessages(conversationId: string, after?: string): Promise<Message[]> {
+  const q = after ? `?after=${enc(after)}` : "";
+  return (await request<Message[] | null>(MESSAGE_SERVICE, `/conversations/${enc(conversationId)}/messages${q}`)) ?? [];
 }
 
-export function postMessage(conversationId: string, senderId: string, content: string) {
+export function postMessage(conversationId: string, content: string) {
   return request<Message>(MESSAGE_SERVICE, `/conversations/${enc(conversationId)}/messages`, {
     method: "POST",
-    body: { sender_id: senderId, content },
+    body: { content },
   });
 }
 
-export function markRead(conversationId: string, userId: string) {
-  return request<void>(MESSAGE_SERVICE, `/conversations/${enc(conversationId)}/read`, {
-    method: "POST",
-    body: { user_id: userId },
-  });
+export function markRead(conversationId: string) {
+  return request<void>(MESSAGE_SERVICE, `/conversations/${enc(conversationId)}/read`, { method: "POST" });
 }
 
 const UNKNOWN = { name: "Unknown user", image_url: null };

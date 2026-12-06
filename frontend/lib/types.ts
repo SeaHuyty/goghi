@@ -1,4 +1,3 @@
-// user-service (password is never returned)
 export type User = {
   id: string;
   name: string;
@@ -9,7 +8,6 @@ export type User = {
   updated_at: string;
 };
 
-// post-service
 export type PostImage = {
   id: string;
   post_id: string;
@@ -47,7 +45,6 @@ export type Like = {
   created_at: string;
 };
 
-// user-service
 export type Follow = {
   id: string;
   user_id: string;
@@ -55,7 +52,6 @@ export type Follow = {
   created_at: string;
 };
 
-// message-service
 export type Message = {
   id: string;
   conversation_id: string;
@@ -75,11 +71,8 @@ export type Conversation = {
   last_message_at: string;
 };
 
-// ---- Frontend view models ---------------------------------------------------------
-
 export type Author = Pick<User, "id" | "name" | "image_url">;
 
-/** A post joined with its author (post-service only returns user_id). */
 export type FeedPost = Post & {
   author: Author;
   liked_by_me: boolean;
@@ -95,3 +88,16 @@ export type Profile = {
 export type CommentWithAuthor = Comment & { author: Author };
 
 export type ConversationWithUser = Conversation & { other: Author };
+export type NotificationType = "post.liked" | "post.commented" | "comment.replied" | "user.followed";
+
+export type Notification = {
+  id: string;
+  type: NotificationType;
+  actor_id: string;
+  post_id: string | null;
+  comment_id: string | null;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type NotificationWithActor = Notification & { actor: Author };

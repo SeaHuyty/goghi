@@ -3,6 +3,7 @@ package post
 import (
 	"net/http"
 
+	"github.com/SeaHuyty/goghi/internal/auth"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/common"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/jsonutil"
 )
@@ -20,7 +21,7 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("GET /post/{id}", h.Get)
 	mux.HandleFunc("DELETE /post/{id}", h.Delete)
 	mux.HandleFunc("GET /posts", h.List)
-	mux.HandleFunc("GET /posts/{id}", h.ListByUser) // posts by user id
+	mux.HandleFunc("GET /posts/{id}", h.ListByUser)
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
@@ -28,6 +29,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	if !common.Decode(w, r, &in) {
 		return
 	}
+	in.UserID = auth.UserID(r.Context())
 	p, err := h.svc.Create(r.Context(), in)
 	if err != nil {
 		common.WriteServiceError(w, err)
@@ -72,7 +74,7 @@ func (h *Handler) ListByUser(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	if err := h.svc.Delete(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.svc.Delete(r.Context(), r.PathValue("id"), auth.UserID(r.Context())); err != nil {
 		common.WriteServiceError(w, err)
 		return
 	}
