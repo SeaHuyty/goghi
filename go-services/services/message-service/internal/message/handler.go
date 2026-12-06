@@ -3,6 +3,7 @@ package message
 import (
 	"net/http"
 
+	"github.com/SeaHuyty/goghi/internal/auth"
 	"github.com/SeaHuyty/goghi/services/message-service/internal/common"
 	"github.com/SeaHuyty/goghi/services/message-service/internal/jsonutil"
 )
@@ -26,6 +27,7 @@ func (h *Handler) Send(w http.ResponseWriter, r *http.Request) {
 	if !common.Decode(w, r, &in) {
 		return
 	}
+	in.SenderID = auth.UserID(r.Context())
 	m, err := h.svc.Send(r.Context(), r.PathValue("id"), in)
 	if err != nil {
 		common.WriteServiceError(w, err)
@@ -34,10 +36,9 @@ func (h *Handler) Send(w http.ResponseWriter, r *http.Request) {
 	jsonutil.WriteJSON(w, http.StatusCreated, m)
 }
 
-// GET /conversations/{id}/messages?user_id=...[&after=<message id>]
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	list, err := h.svc.List(r.Context(), r.PathValue("id"), q.Get("user_id"), q.Get("after"))
+	list, err := h.svc.List(r.Context(), r.PathValue("id"), auth.UserID(r.Context()), q.Get("after"))
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -46,10 +47,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) MarkRead(w http.ResponseWriter, r *http.Request) {
-	var in ReadInput
-	if !common.Decode(w, r, &in) {
-		return
-	}
+	in := ReadInput{UserID: auth.UserID(r.Context())}
 	if err := h.svc.MarkRead(r.Context(), r.PathValue("id"), in); err != nil {
 		common.WriteServiceError(w, err)
 		return

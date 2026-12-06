@@ -225,8 +225,11 @@ func (s *Service) List(ctx context.Context, viewer string, page int) ([]*Post, e
 		pageSize, common.Offset(page, pageSize))
 }
 
-func (s *Service) Delete(ctx context.Context, id string) error {
-	return common.DeleteByID(ctx, s.db, `DELETE FROM posts WHERE id = $1`, id)
+func (s *Service) Delete(ctx context.Context, id, actorID string) error {
+	return common.DeleteOwned(ctx, s.db,
+		`DELETE FROM posts WHERE id = $1 AND user_id = $2`,
+		`SELECT EXISTS (SELECT 1 FROM posts WHERE id = $1)`,
+		id, actorID)
 }
 
 func isUniqueViolation(err error) bool {

@@ -1,8 +1,7 @@
 import "server-only";
 import type { Comment, Like, Post } from "../types";
-import { ApiError, POST_SERVICE, request } from "./http";
+import { ApiError, POST_SERVICE, authHeader, onUnauthorized, request } from "./http";
 
-// Go encodes empty slices as `null` in some places; always hand back arrays.
 const orEmpty = <T>(v: T[] | null): T[] => v ?? [];
 const withImages = (p: Post): Post => ({
   ...p,
@@ -13,29 +12,25 @@ const withImages = (p: Post): Post => ({
   original: p.original ? withImages(p.original) : undefined,
 });
 
-/** `viewer` makes post-service add liked_by_me and reposted_by_me to every post. */
-const viewerParam = (viewer?: string) => (viewer ? `&viewer=${encodeURIComponent(viewer)}` : "");
-
-export async function listPosts(page = 0, viewer?: string): Promise<Post[]> {
-  const posts = orEmpty(await request<Post[] | null>(POST_SERVICE, `/posts?page=${page}${viewerParam(viewer)}`));
+// The access token sent with every request tells post-service who is looking, so it adds
+// liked_by_me and reposted_by_me to each post.
+export async function listPosts(page = 0): Promise<Post[]> {
+  const posts = orEmpty(await request<Post[] | null>(POST_SERVICE, `/posts?page=${page}`));
   return posts.map(withImages);
 }
 
 /** Resolves to null when the post doesn't exist. */
-export async function getPost(postId: string, viewer?: string): Promise<Post | null> {
+export async function getPost(postId: string): Promise<Post | null> {
   try {
-    const query = viewer ? `?viewer=${encodeURIComponent(viewer)}` : "";
-    return withImages(await request<Post>(POST_SERVICE, `/post/${encodeURIComponent(postId)}${query}`));
+    return withImages(await request<Post>(POST_SERVICE, `/post/${encodeURIComponent(postId)}`));
   } catch (e) {
     if (e instanceof ApiError && (e.status === 404 || e.status === 400 || e.status === 500)) return null;
     throw e;
   }
 }
 
-export async function listPostsByUser(userId: string, page = 0, viewer?: string): Promise<Post[]> {
-  const posts = orEmpty(
-    await request<Post[] | null>(POST_SERVICE, `/posts/${encodeURIComponent(userId)}?page=${page}${viewerParam(viewer)}`),
-  );
+export async function listPostsByUser(userId: string, page = 0): Promise<Post[]> {
+  const posts = orEmpty(await request<Post[] | null>(POST_SERVICE, `/posts/${encodeURIComponent(userId)}?page=${page}`));
   return posts.map(withImages);
 }
 
@@ -43,12 +38,12 @@ export async function listLikes(postId: string): Promise<Like[]> {
   return orEmpty(await request<Like[] | null>(POST_SERVICE, `/post/${postId}/likes`));
 }
 
-export function likePost(postId: string, userId: string) {
-  return request<Like>(POST_SERVICE, `/post/${postId}/likes`, { method: "POST", body: { user_id: userId } });
+export function likePost(postId: string) {
+  return request<Like>(POST_SERVICE, `/post/${postId}/likes`, { method: "POST" });
 }
 
-export function unlikePost(postId: string, userId: string) {
-  return request<void>(POST_SERVICE, `/post/${postId}/likes`, { method: "DELETE", body: { user_id: userId } });
+export function unlikePost(postId: string) {
+  return request<void>(POST_SERVICE, `/post/${postId}/likes`, { method: "DELETE" });
 }
 
 const withImageUrl = (c: Comment): Comment => ({ ...c, image_url: c.image_url || null });
@@ -57,11 +52,10 @@ export async function listComments(postId: string, page = 0): Promise<Comment[]>
   return orEmpty(await request<Comment[] | null>(POST_SERVICE, `/post/${postId}/comments?page=${page}`)).map(withImageUrl);
 }
 
-export async function createComment(postId: string, userId: string, content: string, parentId?: string, imageUrl?: string) {
+export async function createComment(postId: string, content: string, parentId?: string, imageUrl?: string) {
   const comment = await request<Comment>(POST_SERVICE, `/post/${postId}/comments`, {
     method: "POST",
     body: {
-      user_id: userId,
       content,
       ...(parentId ? { parent_id: parentId } : {}),
       ...(imageUrl ? { image_url: imageUrl } : {}),
@@ -76,12 +70,14 @@ export async function listReplies(commentId: string, page = 0): Promise<Comment[
   ).map(withImageUrl);
 }
 
-// Not using request(): it only sends JSON. fetch sets the multipart Content-Type for FormData itself.
 export async function uploadFile(file: File): Promise<string> {
   const body = new FormData();
   body.append("file", file);
-  const res = await fetch(`${POST_SERVICE}/uploads`, { method: "POST", body, cache: "no-store" });
-  if (!res.ok) throw new ApiError(res.status, res.statusText);
+  const res = await fetch(`${POST_SERVICE}/uploads`, { method: "POST", body, cache: "no-store", headers: await authHeader() });
+  if (!res.ok) {
+    onUnauthorized(res.status);
+    throw new ApiError(res.status, res.statusText);
+  }
   return ((await res.json()) as { url: string }).url;
 }
 
@@ -93,11 +89,10 @@ export type NewPost = {
   repostOf?: string;
 };
 
-export function createPost(userId: string, { caption = "", imageUrls = [], musicUrl, repostOf }: NewPost) {
+export function createPost({ caption = "", imageUrls = [], musicUrl, repostOf }: NewPost) {
   return request<Post>(POST_SERVICE, `/post`, {
     method: "POST",
     body: {
-      user_id: userId,
       caption,
       images: imageUrls.map((url) => ({ url })),
       ...(musicUrl ? { music_url: musicUrl } : {}),
@@ -107,14 +102,11 @@ export function createPost(userId: string, { caption = "", imageUrls = [], music
 }
 
 /** Undo the user's plain repost of a post (404 when there is none). */
-export function deleteRepost(postId: string, userId: string) {
-  return request<void>(POST_SERVICE, `/post/${encodeURIComponent(postId)}/repost`, {
-    method: "DELETE",
-    body: { user_id: userId },
-  });
+export function deleteRepost(postId: string) {
+  return request<void>(POST_SERVICE, `/post/${encodeURIComponent(postId)}/repost`, { method: "DELETE" });
 }
 
-/** post-service has no auth: callers must check that the user owns the post. */
+/** post-service only deletes the logged-in user's own post (403 otherwise). */
 export function deletePost(postId: string) {
   return request<void>(POST_SERVICE, `/post/${encodeURIComponent(postId)}`, { method: "DELETE" });
 }

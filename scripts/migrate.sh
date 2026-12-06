@@ -1,20 +1,4 @@
 #!/usr/bin/env bash
-# Run a service's SQL migrations against a (cloud) PostgreSQL database.
-#
-# Usage:
-#   scripts/migrate.sh <user|post|message> ["<DATABASE_URL>"] [--check] [--force]
-#   DATABASE_URL="postgres://..." scripts/migrate.sh post
-#
-#   --check   only connect, print the server version and list tables; change nothing
-#   --force   run files even if they are already recorded / the DB already has data
-#             (WARNING: the seed files are NOT fully idempotent, e.g. message seed
-#             inserts duplicate messages on a second run)
-#
-# Applied files are recorded in table public.goghi_schema_migrations, so running
-# the script again only applies new files. A database that already has data but
-# no record table (e.g. created by docker-compose initdb) is refused unless --force.
-#
-# Needs: psql (PostgreSQL client 14+). The URL is never printed (password masked).
 
 set -euo pipefail
 
@@ -25,7 +9,6 @@ usage() {
 
 die() { printf 'ERROR: %s\n' "$*" >&2; exit 1; }
 
-# Replace the password in a postgres URL with ****.
 mask_url() {
   printf '%s' "$1" | sed -E 's#^([a-zA-Z]+://[^:/@]+):[^@]*@#\1:****@#; s#([?&]password=)[^&]*#\1****#'
 }
@@ -59,7 +42,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 MIG_DIR="$ROOT/go-services/services/${SERVICE}-service/internal/database/migrations"
 [[ -d "$MIG_DIR" ]] || die "migrations folder not found: $MIG_DIR"
 
-# A table whose rows prove the DB was already migrated/seeded (for DBs without the record table).
 case "$SERVICE" in
   user)    SENTINEL="users" ;;
   post)    SENTINEL="posts" ;;
@@ -70,14 +52,12 @@ SAFE_URL="$(mask_url "$URL")"
 export PGCONNECT_TIMEOUT="${PGCONNECT_TIMEOUT:-15}"
 export PGAPPNAME="goghi-migrate"
 
-# psql wrapper: quiet, stop on first error, no ~/.psqlrc.
 pq() { psql "$URL" -X -q -v ON_ERROR_STOP=1 "$@"; }
 
 echo "Service : ${SERVICE}-service"
 echo "Database: ${SAFE_URL}"
 
 if ! VERSION="$(pq -tA -c 'SHOW server_version' 2>&1)"; then
-  # psql errors do not contain the password, but mask anything URL-like just in case.
   die "cannot connect: $(mask_url "$VERSION")"
 fi
 echo "Server  : PostgreSQL ${VERSION}"
@@ -97,7 +77,6 @@ shopt -s nullglob
 FILES=("$MIG_DIR"/*.up.sql)
 shopt -u nullglob
 [[ "${#FILES[@]}" -gt 0 ]] || die "no *.up.sql files in $MIG_DIR"
-# Sort by file name (glob order is locale dependent).
 mapfile -t FILES < <(printf '%s\n' "${FILES[@]}" | LC_ALL=C sort)
 
 HAS_RECORD="$(pq -tA -c "SELECT to_regclass('public.goghi_schema_migrations') IS NOT NULL")"
@@ -130,7 +109,6 @@ SQL
     continue
   fi
   echo "  apply  $name"
-  # The file and its record row commit together, or not at all.
   if ! out="$(psql "$URL" -X -q -v ON_ERROR_STOP=1 --single-transaction -v fname="$name" \
                 -f "$f" \
                 -f - 2>&1 <<'SQL'

@@ -1,8 +1,5 @@
 CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
--- One row per pair of users (direct messages only). user_a is always the smaller
--- UUID so the same pair can't get two conversations. User ids live in user-service,
--- so there is no foreign key to users here.
 CREATE TABLE IF NOT EXISTS conversations (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
     user_a UUID NOT NULL,
@@ -20,7 +17,6 @@ CREATE TABLE IF NOT EXISTS messages (
     conversation_id UUID NOT NULL REFERENCES conversations(id) ON DELETE CASCADE,
     sender_id UUID NOT NULL,
     content TEXT NOT NULL,
-    -- clock_timestamp() so messages keep their real order even inside one transaction.
     created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT clock_timestamp(),
     read_at TIMESTAMP WITH TIME ZONE
 );

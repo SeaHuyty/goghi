@@ -31,7 +31,6 @@ export function CommentForm({
   const [notice, setNotice] = useState("");
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
-  // Shown when the form lives on a feed card, where the new comment itself is not visible.
   const [posted, setPosted] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -125,7 +124,6 @@ export function CommentForm({
           maxLength={2000}
           autoFocus={autoFocus || !!replyTo}
           onFocus={(e) => {
-            // Put the cursor after the "@name " prefill.
             const end = e.currentTarget.value.length;
             e.currentTarget.setSelectionRange(end, end);
           }}

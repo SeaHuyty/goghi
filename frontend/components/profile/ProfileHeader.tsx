@@ -47,7 +47,6 @@ export function ProfileHeader({
     <section className="nb-card overflow-hidden" aria-labelledby="profile-name">
       <TitleBar title={actions ? "profile" : "my profile"} code={user.id} />
 
-      {/* black banner with wireframe decorations */}
       <div className="nb-ink relative h-36 overflow-hidden border-b-[length:var(--stroke)] border-ink sm:h-44" aria-hidden>
         <PerspectiveGrid className="absolute inset-x-0 bottom-0 h-20 w-full text-white/40 sm:h-24" />
         <WireGlobe className="absolute -top-6 right-6 size-32 text-white sm:right-14 sm:size-40" />

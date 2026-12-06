@@ -1,11 +1,22 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { connection } from "next/server";
 import { Logo } from "@/components/ui/Logo";
 import { Asterisk, Barcode } from "@/components/ui/shapes";
+import { getUnreadCount } from "@/lib/api/notifications";
 import { MobileTabBar, NavLinks, NavLinksView } from "./NavLinks";
 import { UserMenu } from "./UserMenu";
 import { getCurrentUser } from "@/lib/api/session";
-import { connection } from "next/server";
+
+async function NavWithCount() {
+  await connection();
+  return <NavLinks unread={await getUnreadCount()} />;
+}
+
+async function TabBarWithCount() {
+  await connection();
+  return <MobileTabBar unread={await getUnreadCount()} />;
+}
 
 export function Header() {
   return (
@@ -22,18 +33,17 @@ export function Header() {
           <Barcode seed="goghi-header" bars={22} className="hidden h-5 w-20 lg:block" />
           <div className="flex items-center gap-2">
             <Suspense fallback={<NavLinksView pathname={null} />}>
-              <NavLinks />
+              <NavWithCount />
             </Suspense>
             <Suspense fallback={<div className="size-10" aria-hidden />}>
               <UserMenuLoader />
             </Suspense>
           </div>
         </div>
-        {/* hazard band under the header (decorative) */}
         <div className="nb-hazard h-1.5 border-t-2 border-ink" aria-hidden />
       </header>
       <Suspense fallback={null}>
-        <MobileTabBar />
+        <TabBarWithCount />
       </Suspense>
     </>
   );

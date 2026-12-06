@@ -72,7 +72,6 @@ export function ChatThread({
             if (!stopped && fresh.length) setMessages((cur) => normalize([...cur, ...fresh]));
           }
         } catch {
-          // offline or server restarting: try again next tick
         }
       }
       if (!stopped) timer = setTimeout(tick, POLL_MS);

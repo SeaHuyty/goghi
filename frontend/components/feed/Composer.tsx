@@ -11,7 +11,6 @@ import { Asterisk } from "@/components/ui/shapes";
 import { ComposerSong } from "./ComposerSong";
 
 const MAX_IMAGES = 10;
-// Keep in sync with MaxUploadSize and the allowed types in post-service.
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
@@ -85,7 +84,6 @@ export function Composer({ user }: { user: User }) {
 
     startTransition(async () => {
       try {
-        // One at a time, so each request stays under the body size limit and the order is kept.
         const urls: string[] = [];
         for (const { file } of images) {
           const formData = new FormData();

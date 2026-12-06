@@ -67,7 +67,6 @@ export function PostActions({ post, detail = false, comments }: Props) {
 
   async function toggleLike() {
     const next = !liked;
-    // Optimistic update, rolled back if the server call fails.
     setLikedState(next);
     setCount((c) => c + (next ? 1 : -1));
     if (next) setPop((n) => n + 1);
@@ -131,7 +130,6 @@ export function PostActions({ post, detail = false, comments }: Props) {
         setTimeout(() => setCopied(false), 1600);
       }
     } catch {
-      /* user closed the share sheet */
     }
   }
 

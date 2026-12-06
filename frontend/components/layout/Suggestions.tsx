@@ -6,10 +6,6 @@ import { Chevrons, PerspectiveGrid, Sparkle, WireGlobe } from "@/components/ui/s
 import { TitleBar } from "@/components/ui/Window";
 import { FollowButton } from "./FollowButton";
 
-/**
- * Sidebar on large screens. On smaller screens it is shown below the feed,
- * so people on phones can still find someone to follow.
- */
 export async function Suggestions() {
   const people = await getSuggestions();
 
@@ -43,7 +39,6 @@ export async function Suggestions() {
           )}
         </section>
 
-        {/* Prompt to post: black card with wireframe decoration. Hidden on small screens (the composer is right above). */}
         <section className="nb-card nb-ink on-ink relative hidden overflow-hidden lg:block" aria-label="Share a moment">
           <PerspectiveGrid className="absolute inset-x-0 bottom-0 h-24 w-full text-white/35" />
           <WireGlobe className="absolute -right-8 -top-8 size-36 text-white/70" />

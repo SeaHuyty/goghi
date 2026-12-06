@@ -22,7 +22,7 @@
         "multi": true,
         "includeAll": true,
         "allValue": ".*",
-        "query": "user-service,post-service,message-service",
+        "query": "user-service,post-service,message-service,auth-service,notification-service",
         "current": {
           "text": "All",
           "value": "$__all"

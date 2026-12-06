@@ -50,7 +50,6 @@ func (s *Service) checkParticipant(ctx context.Context, conversationID, userID s
 	return nil
 }
 
-// Send stores a message and bumps the conversation to the top of both inboxes.
 func (s *Service) Send(ctx context.Context, conversationID string, in SendInput) (*Message, error) {
 	in.SenderID = strings.TrimSpace(in.SenderID)
 	in.Content = strings.TrimSpace(in.Content)

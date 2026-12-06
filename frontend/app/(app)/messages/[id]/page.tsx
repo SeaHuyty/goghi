@@ -10,17 +10,16 @@ import { getConversation, listMessages, markRead } from "@/lib/api/messages";
 import { getCurrentUserId } from "@/lib/api/session";
 import { getUser, toAuthor } from "@/lib/api/users";
 
-// params is awaited inside <Suspense> so the page shell can still prerender.
 async function ThreadLoader({ params }: { params: PageProps<"/messages/[id]">["params"] }) {
   const { id } = await params;
   await connection();
   const me = await getCurrentUserId();
 
-  const conversation = await getConversation(id, me);
+  const conversation = await getConversation(id);
   if (!conversation) notFound();
 
-  const [user, messages] = await Promise.all([getUser(conversation.other_user_id), listMessages(id, me)]);
-  if (conversation.unread_count > 0) await markRead(id, me);
+  const [user, messages] = await Promise.all([getUser(conversation.other_user_id), listMessages(id)]);
+  if (conversation.unread_count > 0) await markRead(id);
   const other = user ? toAuthor(user) : { id: conversation.other_user_id, name: "Unknown user", image_url: null };
 
   return (

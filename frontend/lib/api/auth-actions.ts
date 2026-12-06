@@ -1,9 +1,10 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { createSession, deleteSession } from "../auth/session";
-import { ApiError, USER_SERVICE, request } from "./http";
+import { ACCESS_COOKIE, AuthError, REFRESH_COOKIE, callAuth, sessionCookies, type Tokens } from "../auth/tokens";
 
+/** Form state for useActionState: an error to show and the values to keep in the fields. */
 export type AuthState = {
   error?: string;
   fields?: { name?: string; email?: string };
@@ -17,6 +18,17 @@ function safeNext(raw: FormDataEntryValue | null): string {
   return next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/\\") ? next : "/feed";
 }
 
+/** Stores the access and refresh tokens from auth-service in httpOnly cookies. */
+async function startSession(tokens: Tokens) {
+  const jar = await cookies();
+  for (const [name, value, options] of sessionCookies(tokens)) jar.set(name, value, options);
+}
+
+/** Shows auth-service's own message for 4xx (wrong password, email taken, too many attempts). */
+function message(e: unknown, fallback: string): string {
+  return e instanceof AuthError && e.status < 500 ? e.message : fallback;
+}
+
 export async function signup(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const name = String(formData.get("name") ?? "").trim();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
@@ -27,18 +39,12 @@ export async function signup(_prev: AuthState, formData: FormData): Promise<Auth
   if (!EMAIL.test(email)) return { error: "Enter a valid email address.", fields };
   if (password.length < 8 || password.length > 72) return { error: "Password must be 8 to 72 characters.", fields };
 
-  let userId: string;
   try {
-    const user = await request<{ id: string }>(USER_SERVICE, "/users", {
-      method: "POST",
-      body: { name, email, password },
-    });
-    userId = user.id;
+    await startSession(await callAuth<Tokens>("/auth/register", { name, email, password }));
   } catch (e) {
-    if (e instanceof ApiError && e.status === 409) return { error: "That email already has an account. Log in instead.", fields };
-    return { error: "Couldn't create your account. Try again in a moment.", fields };
+    if (e instanceof AuthError && e.status === 409) return { error: "That email already has an account. Log in instead.", fields };
+    return { error: message(e, "Couldn't create your account. Try again in a moment."), fields };
   }
-  await createSession(userId);
   redirect("/feed?welcome=1");
 }
 
@@ -48,22 +54,21 @@ export async function login(_prev: AuthState, formData: FormData): Promise<AuthS
   const fields = { email };
   if (!email || !password) return { error: "Enter your email and password.", fields };
 
-  let userId: string;
   try {
-    const user = await request<{ id: string }>(USER_SERVICE, "/auth/login", {
-      method: "POST",
-      body: { email, password },
-    });
-    userId = user.id;
+    await startSession(await callAuth<Tokens>("/auth/login", { email, password }));
   } catch (e) {
-    if (e instanceof ApiError && e.status === 401) return { error: "Wrong email or password.", fields };
-    return { error: "Couldn't log in. Try again in a moment.", fields };
+    if (e instanceof AuthError && e.status === 401) return { error: "Wrong email or password.", fields };
+    return { error: message(e, "Couldn't log in. Try again in a moment."), fields };
   }
-  await createSession(userId);
   redirect(safeNext(formData.get("next")));
 }
 
+/** Revokes the refresh token in auth-service, clears both cookies and goes to the landing page. */
 export async function logout(): Promise<void> {
-  await deleteSession();
+  const jar = await cookies();
+  const refresh = jar.get(REFRESH_COOKIE)?.value;
+  if (refresh) await callAuth("/auth/logout", { refresh_token: refresh }).catch(() => {});
+  jar.delete(ACCESS_COOKIE);
+  jar.delete(REFRESH_COOKIE);
   redirect("/");
 }

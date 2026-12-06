@@ -8,18 +8,15 @@ import { getUser, toAuthor } from "./users";
 
 const UNKNOWN: Omit<Author, "id"> = { name: "Unknown user", image_url: null };
 
-/** post-service returns this many posts per page. */
 export const FEED_PAGE_SIZE = 30;
 
 export async function getFeed(page = 0): Promise<FeedPost[]> {
-  const me = await getCurrentUserId();
-  return withAuthors(await listPosts(page, me));
+  return withAuthors(await listPosts(page));
 }
 
 /** One post with its author and the viewer's flags; null if it doesn't exist. */
 export async function getPostDetail(postId: string): Promise<FeedPost | null> {
-  const me = await getCurrentUserId();
-  const post = await getPost(postId, me);
+  const post = await getPost(postId);
   if (!post) return null;
   return (await withAuthors([post]))[0];
 }
@@ -67,9 +64,8 @@ export async function getProfile(userId: string): Promise<Profile | null> {
   const user = await getUser(userId);
   if (!user) return null;
 
-  const me = await getCurrentUserId();
   const [posts, followers, following] = await Promise.all([
-    listPostsByUser(userId, 0, me).then(withAuthors),
+    listPostsByUser(userId).then(withAuthors),
     listFollowers(userId),
     listFollowing(userId),
   ]);

@@ -11,18 +11,18 @@ import { createComment, createPost, deletePost, deleteRepost, getPost, likePost,
 import { getCurrentUser, getCurrentUserId } from "./session";
 import { getUser, toAuthor } from "./users";
 import { ApiError } from "./http";
+import { markAllNotificationsRead } from "./notifications";
 
 export async function setLiked(postId: string, liked: boolean) {
-  const me = await getCurrentUserId();
   try {
-    await (liked ? likePost(postId, me) : unlikePost(postId, me));
+    await (liked ? likePost(postId) : unlikePost(postId));
   } catch (e) {
     if (!(e instanceof ApiError && (e.status === 409 || e.status === 404))) throw e;
   }
 }
 
 export async function followUser(userId: string) {
-  await follow(userId, await getCurrentUserId());
+  await follow(userId);
   revalidatePath("/");
 }
 
@@ -40,7 +40,7 @@ function revalidatePosts() {
 export async function addPost(caption: string, image_urls: string[], musicUrl?: string) {
   const music = musicUrl?.trim() || undefined;
   if (music && !parseMusicUrl(music)) throw new Error("Unsupported music link.");
-  await createPost(await getCurrentUserId(), { caption: caption.trim(), imageUrls: image_urls, musicUrl: music });
+  await createPost({ caption: caption.trim(), imageUrls: image_urls, musicUrl: music });
   revalidatePosts();
 }
 
@@ -50,7 +50,7 @@ export async function addPost(caption: string, image_urls: string[], musicUrl?: 
  */
 export async function repost(postId: string): Promise<true> {
   try {
-    await createPost(await getCurrentUserId(), { repostOf: postId });
+    await createPost({ repostOf: postId });
   } catch (e) {
     if (!(e instanceof ApiError && e.status === 409)) throw e;
   }
@@ -61,7 +61,7 @@ export async function repost(postId: string): Promise<true> {
 /** Undo the user's plain repost; a repost that is already gone counts as undone. */
 export async function undoRepost(postId: string) {
   try {
-    await deleteRepost(postId, await getCurrentUserId());
+    await deleteRepost(postId);
   } catch (e) {
     if (!(e instanceof ApiError && e.status === 404)) throw e;
   }
@@ -72,12 +72,12 @@ export async function undoRepost(postId: string) {
 export async function quotePost(postId: string, caption: string): Promise<string> {
   const text = caption.trim();
   if (!text) throw new Error("Write something to quote this post.");
-  const post = await createPost(await getCurrentUserId(), { caption: text, repostOf: postId });
+  const post = await createPost({ caption: text, repostOf: postId });
   revalidatePosts();
   return post.id;
 }
 
-/** Deletes one of the user's own posts. post-service has no auth, so ownership is checked here. */
+/** Deletes one of the user's own posts (post-service checks ownership too; this gives a clear message). */
 export async function removePost(postId: string) {
   const [me, post] = await Promise.all([getCurrentUserId(), getPost(postId)]);
   if (!post) return;
@@ -90,11 +90,11 @@ export async function removePost(postId: string) {
 export async function startConversation(otherUserId: string): Promise<string> {
   const me = await getCurrentUserId();
   if (otherUserId === me || !(await getUser(otherUserId))) throw new Error("Can't message this user.");
-  return (await openConversation(me, otherUserId)).id;
+  return (await openConversation(otherUserId)).id;
 }
 
 export async function sendMessage(conversationId: string, content: string): Promise<Message> {
-  return postMessage(conversationId, await getCurrentUserId(), content.trim());
+  return postMessage(conversationId, content.trim());
 }
 
 export async function addComment(
@@ -104,7 +104,7 @@ export async function addComment(
   imageUrl?: string,
 ): Promise<CommentWithAuthor> {
   const me = await getCurrentUser();
-  const comment = await createComment(postId, me.id, content.trim(), parentId, imageUrl || undefined);
+  const comment = await createComment(postId, content.trim(), parentId, imageUrl || undefined);
   revalidatePath("/feed");
   revalidatePath(`/post/${postId}`);
   return { ...comment, author: toAuthor(me) };
@@ -113,7 +113,6 @@ export async function addComment(
 export async function loadReplies(commentId: string): Promise<CommentWithAuthor[]> {
   return getReplies(commentId);
 }
-/** Next page of the feed for "Load more". */
 export async function loadMoreFeed(page: number): Promise<FeedPost[]> {
   return getFeed(page);
 }
@@ -128,14 +127,14 @@ export async function setFollowing(userId: string, follow_: boolean): Promise<bo
   if (userId === me) throw new Error("You can't follow yourself.");
   if (follow_) {
     try {
-      await follow(userId, me);
+      await follow(userId);
     } catch (e) {
       const following = await listFollowing(me);
       if (!following.some((f) => f.user_id === userId)) throw e;
     }
   } else {
     try {
-      await unfollow(userId, me);
+      await unfollow(userId);
     } catch (e) {
       if (!(e instanceof ApiError && e.status === 404)) throw e;
     }
@@ -155,4 +154,8 @@ export async function unfollowUser(userId: string) {
 export async function messageUser(userId: string) {
   const id = await startConversation(userId);
   redirect(`/messages/${id}`);
+}
+
+export async function markNotificationsRead() {
+  await markAllNotificationsRead();
 }

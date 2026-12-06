@@ -18,7 +18,7 @@ type Post struct {
 	MusicURL     *string       `json:"music_url"`
 	// Original is the post this one reposts (one level deep), when it still exists.
 	Original *Post `json:"original,omitempty"`
-	// Set only when the request names a viewer (?viewer=<user id>).
+	// Set only when the request carries an access token (the viewer).
 	LikedByMe    *bool     `json:"liked_by_me,omitempty"`
 	RepostedByMe *bool     `json:"reposted_by_me,omitempty"`
 	CreatedAt    time.Time `json:"created_at"`
@@ -33,7 +33,7 @@ type Input struct {
 	RepostOf string        `json:"repost_of"`
 }
 
-// UndoRepostInput names the user whose plain repost is removed.
+// UndoRepostInput names the user whose plain repost is removed (taken from the access token).
 type UndoRepostInput struct {
-	UserID string `json:"user_id"`
+	UserID string
 }

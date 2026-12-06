@@ -3,6 +3,7 @@ package image
 import (
 	"net/http"
 
+	"github.com/SeaHuyty/goghi/internal/auth"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/common"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/jsonutil"
 )
@@ -25,7 +26,7 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 	if !common.Decode(w, r, &in) {
 		return
 	}
-	img, err := h.svc.Add(r.Context(), r.PathValue("id"), in)
+	img, err := h.svc.Add(r.Context(), r.PathValue("id"), auth.UserID(r.Context()), in)
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -34,7 +35,7 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
-	if err := h.svc.Delete(r.Context(), r.PathValue("id")); err != nil {
+	if err := h.svc.Delete(r.Context(), r.PathValue("id"), auth.UserID(r.Context())); err != nil {
 		common.WriteServiceError(w, err)
 		return
 	}

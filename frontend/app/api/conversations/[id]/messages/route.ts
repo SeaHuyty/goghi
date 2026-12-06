@@ -9,9 +9,9 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const me = await getCurrentUserId();
 
   try {
-    const messages = await listMessages(id, me, after);
+    const messages = await listMessages(id, after);
     
-    if (messages.some((m) => m.sender_id !== me && !m.read_at)) await markRead(id, me);
+    if (messages.some((m) => m.sender_id !== me && !m.read_at)) await markRead(id);
     return Response.json(messages);
   } catch (e) {
     if (e instanceof ApiError) return Response.json({ error: e.message }, { status: e.status });

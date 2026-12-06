@@ -69,7 +69,6 @@ func (s *Service) Open(ctx context.Context, in OpenInput) (c *Conversation, crea
 	return c, created, err
 }
 
-// Get returns one conversation, as seen by userID, who must be a participant.
 func (s *Service) Get(ctx context.Context, id, userID string) (*Conversation, error) {
 	if !common.ValidUUID(userID) {
 		return nil, common.ErrInvalidInput
@@ -90,7 +89,6 @@ func (s *Service) Get(ctx context.Context, id, userID string) (*Conversation, er
 	return c, nil
 }
 
-// ListForUser returns userID's conversations, most recently active first.
 func (s *Service) ListForUser(ctx context.Context, userID string, page int) ([]*Conversation, error) {
 	if !common.ValidUUID(userID) {
 		return nil, common.ErrInvalidInput

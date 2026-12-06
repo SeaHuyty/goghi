@@ -1,24 +1,15 @@
 @import "tailwindcss";
 
-/* ==========================================================================
-   goghi: monochrome "futuristic brutalist" theme
-   Strictly black, white and greys. Thick ink borders, hard offset shadows,
-   squared display type, mono captions, geometric decorations (see components/ui/shapes).
-   No colour accents, no blur, no gradients except hard-edged patterns.
-   ========================================================================== */
-
 :root {
   color-scheme: light;
 
-  /* palette: the only colours in the UI */
   --ink: #000000;
   --white: #ffffff;
-  --grey-50: #f4f4f4; /* subtle surface (inputs, quoted text) */
-  --grey-200: #dcdcdc; /* hairlines, skeleton stripes */
-  --grey-600: #555555; /* muted text on white: 7.5:1 (AA/AAA) */
-  --grey-300: #b8b8b8; /* muted text on black: 10:1 */
+  --grey-50: #f4f4f4;
+  --grey-200: #dcdcdc;
+  --grey-600: #555555;
+  --grey-300: #b8b8b8;
 
-  /* semantic tokens (kept from the earlier themes so every component, incl. the composer, follows) */
   --paper: var(--white);
   --paper-deep: var(--grey-50);
   --brand: var(--ink);
@@ -33,7 +24,7 @@
   --border: var(--ink);
 
   --stroke: 3px;
-  --radius: 0px; /* boxes are square; pills and circles are explicit */
+  --radius: 0px;
   --shadow: 6px 6px 0 0 var(--ink);
   --shadow-sm: 3px 3px 0 0 var(--ink);
   --shadow-lg: 10px 10px 0 0 var(--ink);
@@ -70,7 +61,7 @@
 }
 
 body {
-  /* white paper with a faint halftone dot grid */
+
   background-color: var(--white);
   background-image: radial-gradient(rgb(0 0 0 / 0.13) 1.1px, transparent 1.3px);
   background-size: 18px 18px;
@@ -83,7 +74,7 @@ body {
     outline: 3px solid var(--ink);
     outline-offset: 3px;
   }
-  /* on black surfaces the ring turns white so it stays visible */
+
   .on-ink :focus-visible,
   .on-ink:focus-visible {
     outline-color: var(--white);
@@ -102,7 +93,6 @@ body {
   }
 }
 
-/* ---------- building blocks ---------- */
 @layer components {
   .nb-card {
     background: var(--card);
@@ -111,7 +101,6 @@ body {
     box-shadow: var(--shadow);
   }
 
-  /* inverted surface: black with white text */
   .nb-ink {
     background: var(--ink);
     color: var(--white);
@@ -152,7 +141,7 @@ body {
     border-style: dashed;
     color: var(--grey-600);
   }
-  /* primary action: solid black */
+
   .nb-btn-primary,
   .nb-btn-ink {
     background: var(--ink);
@@ -163,11 +152,11 @@ body {
     background: var(--white);
     color: var(--grey-600);
   }
-  /* square icon button */
+
   .nb-btn-square {
     border-radius: 0;
   }
-  /* buttons placed on a black surface: white with a white shadow */
+
   .on-ink .nb-btn {
     border-color: var(--white);
     box-shadow: 3px 3px 0 0 var(--white);
@@ -188,7 +177,6 @@ body {
     box-shadow: var(--shadow-sm);
   }
 
-  /* boxed label, e.g. section titles and status tags */
   .nb-tag {
     display: inline-flex;
     align-items: center;
@@ -203,7 +191,6 @@ body {
     line-height: 1.5;
   }
 
-  /* kept for older markup: a solid black boxed label */
   .nb-sticker {
     display: inline-block;
     border: var(--stroke) solid var(--ink);
@@ -215,7 +202,6 @@ body {
     text-transform: uppercase;
   }
 
-  /* tiny mono caption */
   .nb-caption {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
@@ -223,7 +209,6 @@ body {
     text-transform: uppercase;
   }
 
-  /* diagonal grey stripes that slide while loading */
   .nb-skeleton {
     border: 2px solid var(--ink);
     background: repeating-linear-gradient(-45deg, var(--grey-200) 0 8px, var(--white) 8px 16px);
@@ -231,19 +216,16 @@ body {
     animation: nb-stripes 0.9s linear infinite;
   }
 
-  /* "photo missing" pattern: halftone dots */
   .nb-photo-fallback {
     background:
       radial-gradient(var(--ink) 1.2px, transparent 1.6px) 0 0 / 12px 12px,
       var(--grey-50);
   }
 
-  /* hard-edged diagonal hazard band */
   .nb-hazard {
     background: repeating-linear-gradient(-45deg, var(--ink) 0 10px, var(--white) 10px 20px);
   }
 
-  /* free illustrations (Open Doodles) converted to pure greyscale */
   .nb-mono-img {
     filter: grayscale(1) contrast(1.15);
   }
@@ -269,7 +251,6 @@ body {
   animation: nb-pop 320ms ease-out;
 }
 
-/* segmented progress: blocks fill up in steps and repeat */
 .nb-progress {
   background: repeating-linear-gradient(90deg, var(--ink) 0 10px, transparent 10px 14px);
   animation: nb-fill 1.4s steps(10) infinite;

@@ -3,6 +3,7 @@ package conversation
 import (
 	"net/http"
 
+	"github.com/SeaHuyty/goghi/internal/auth"
 	"github.com/SeaHuyty/goghi/services/message-service/internal/common"
 	"github.com/SeaHuyty/goghi/services/message-service/internal/jsonutil"
 )
@@ -26,6 +27,7 @@ func (h *Handler) Open(w http.ResponseWriter, r *http.Request) {
 	if !common.Decode(w, r, &in) {
 		return
 	}
+	in.UserID = auth.UserID(r.Context())
 	c, created, err := h.svc.Open(r.Context(), in)
 	if err != nil {
 		common.WriteServiceError(w, err)
@@ -39,7 +41,7 @@ func (h *Handler) Open(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
-	c, err := h.svc.Get(r.Context(), r.PathValue("id"), r.URL.Query().Get("user_id"))
+	c, err := h.svc.Get(r.Context(), r.PathValue("id"), auth.UserID(r.Context()))
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -48,6 +50,10 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) ListForUser(w http.ResponseWriter, r *http.Request) {
+	if r.PathValue("id") != auth.UserID(r.Context()) {
+		common.WriteServiceError(w, common.ErrForbidden)
+		return
+	}
 	page, ok := common.PageParam(w, r)
 	if !ok {
 		return

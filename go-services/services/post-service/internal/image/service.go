@@ -38,7 +38,6 @@ func ValidateAll(in []Input) error {
 	return nil
 }
 
-// InsertTx inserts images for a post inside an existing transaction.
 func InsertTx(ctx context.Context, tx *sql.Tx, postID string, in []Input) ([]Image, error) {
 	images := make([]Image, 0, len(in))
 	for _, im := range in {
@@ -79,7 +78,7 @@ func ForPosts(ctx context.Context, db *sql.DB, postIDs []string) (map[string][]I
 	return out, rows.Err()
 }
 
-func (s *Service) Add(ctx context.Context, postID string, in Input) (*Image, error) {
+func (s *Service) Add(ctx context.Context, postID, actorID string, in Input) (*Image, error) {
 	in.URL = strings.TrimSpace(in.URL)
 	if !validURL(in.URL) {
 		return nil, common.ErrInvalidInput
@@ -94,13 +93,15 @@ func (s *Service) Add(ctx context.Context, postID string, in Input) (*Image, err
 	}
 	defer tx.Rollback()
 
-	// Lock the post row so concurrent adds can't exceed the image limit.
-	var lockedID string
-	if err := tx.QueryRowContext(ctx, `SELECT id FROM posts WHERE id = $1 FOR UPDATE`, postID).Scan(&lockedID); err != nil {
+	var owner string
+	if err := tx.QueryRowContext(ctx, `SELECT user_id FROM posts WHERE id = $1 FOR UPDATE`, postID).Scan(&owner); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return nil, common.ErrNotFound
 		}
 		return nil, err
+	}
+	if owner != actorID {
+		return nil, common.ErrForbidden
 	}
 	var count int
 	if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM post_images WHERE post_id = $1`, postID).Scan(&count); err != nil {
@@ -120,6 +121,10 @@ func (s *Service) Add(ctx context.Context, postID string, in Input) (*Image, err
 	return &imgs[0], nil
 }
 
-func (s *Service) Delete(ctx context.Context, id string) error {
-	return common.DeleteByID(ctx, s.db, `DELETE FROM post_images WHERE id = $1`, id)
+func (s *Service) Delete(ctx context.Context, id, actorID string) error {
+	return common.DeleteOwned(ctx, s.db,
+		`DELETE FROM post_images i USING posts p
+		 WHERE i.id = $1 AND p.id = i.post_id AND p.user_id = $2`,
+		`SELECT EXISTS (SELECT 1 FROM post_images WHERE id = $1)`,
+		id, actorID)
 }

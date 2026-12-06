@@ -1,6 +1,5 @@
 import { starPoints, Svg, type ShapeProps } from "./svg";
 
-/** Chunky asterisk made of rounded bars. */
 export function Asterisk({ className, arms = 4 }: ShapeProps & { arms?: 3 | 4 | 6 }) {
   const step = 180 / arms;
   return (
@@ -12,7 +11,6 @@ export function Asterisk({ className, arms = 4 }: ShapeProps & { arms?: 3 | 4 | 
   );
 }
 
-/** Solid star / starburst. 4 points = sharp compass star, 8 = burst, 16+ = seal. */
 export function Starburst({ className, points = 8, inner = 22 }: ShapeProps & { points?: number; inner?: number }) {
   return (
     <Svg viewBox="0 0 100 100" className={className}>
@@ -21,7 +19,6 @@ export function Starburst({ className, points = 8, inner = 22 }: ShapeProps & { 
   );
 }
 
-/** Four-point sparkle with concave sides. */
 export function Sparkle({ className, outline = false }: ShapeProps & { outline?: boolean }) {
   return (
     <Svg viewBox="-3 -3 106 106" className={className}>
@@ -36,7 +33,6 @@ export function Sparkle({ className, outline = false }: ShapeProps & { outline?:
   );
 }
 
-/** Thin-ray sunburst: lines radiating from the centre. */
 export function Rays({ className, count = 24 }: ShapeProps & { count?: number }) {
   return (
     <Svg viewBox="0 0 100 100" className={className}>
@@ -59,7 +55,6 @@ export function Rays({ className, count = 24 }: ShapeProps & { count?: number })
   );
 }
 
-/** Circle with a plus/cross mark, like a target or close button. */
 export function CrossCircle({ className }: ShapeProps) {
   return (
     <Svg viewBox="0 0 100 100" className={className}>
