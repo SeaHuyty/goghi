@@ -9,7 +9,7 @@ import { PostGrid } from "./PostGrid";
 type View = "grid" | "list";
 
 /** The profile's posts as a photo grid, or as full post cards (likes, reposts, comments). */
-export function ProfilePosts({ posts, viewerId }: { posts: FeedPost[]; viewerId: string }) {
+export function ProfilePosts({ posts, viewerId, ownerName }: { posts: FeedPost[]; viewerId: string; ownerName?: string }) {
   const [view, setView] = useState<View>("grid");
 
   return (
@@ -39,7 +39,7 @@ export function ProfilePosts({ posts, viewerId }: { posts: FeedPost[]; viewerId:
       </div>
 
       {view === "grid" || posts.length === 0 ? (
-        <PostGrid posts={posts} />
+        <PostGrid posts={posts} ownerName={ownerName} />
       ) : (
         <div className="mx-auto flex max-w-xl flex-col gap-6">
           {posts.map((post) => (

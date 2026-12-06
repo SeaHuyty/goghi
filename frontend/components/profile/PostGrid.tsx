@@ -4,7 +4,17 @@ import { CommentIcon, HeartIcon, LayersIcon, MusicIcon, RepostIcon } from "@/com
 import { EmptyState } from "@/components/ui/EmptyState";
 import { isPlainRepost } from "@/components/feed/post-kind";
 
-export function PostGrid({ posts }: { posts: FeedPost[] }) {
+/** `ownerName` is set when the grid shows someone else's posts (changes the empty state). */
+export function PostGrid({ posts, ownerName }: { posts: FeedPost[]; ownerName?: string }) {
+  if (posts.length === 0 && ownerName) {
+    return (
+      <div className="nb-card">
+        <EmptyState doodle="plant" title="No posts yet">
+          {ownerName} hasn’t shared anything yet.
+        </EmptyState>
+      </div>
+    );
+  }
   if (posts.length === 0) {
     return (
       <div className="nb-card">

@@ -30,3 +30,14 @@ export const followerAsAuthor = (f: FollowRow): Author => ({
   name: f.name,
   image_url: f.image_url || null,
 });
+
+/** How the viewer and another user are connected, from that user's follower / following lists. */
+export async function getRelationship(viewerId: string, otherId: string) {
+  const [followers, following] = await Promise.all([listFollowers(otherId), listFollowing(otherId)]);
+  return {
+    /** the viewer follows them */
+    following: followers.some((f) => f.follower_id === viewerId),
+    /** they follow the viewer */
+    followsYou: following.some((f) => f.user_id === viewerId),
+  };
+}

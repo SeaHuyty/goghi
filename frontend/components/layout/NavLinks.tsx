@@ -2,17 +2,21 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { HomeIcon, SendIcon, UserIcon } from "@/components/ui/Icons";
+import { HomeIcon, PlusIcon, SendIcon } from "@/components/ui/Icons";
 
+// Profile lives in the avatar menu (header, all screen sizes), so it is not repeated here.
 const links = [
   { href: "/feed", label: "Feed", Icon: HomeIcon },
   { href: "/messages", label: "Messages", Icon: SendIcon },
-  { href: "/profile", label: "Profile", Icon: UserIcon },
 ];
+
+// Phones: "New post" sits between the two and opens the composer on the feed.
+const tabs = [links[0], { href: "/feed#compose", label: "New post", Icon: PlusIcon }, links[1]];
 
 // A post page belongs to the feed, so "Feed" stays highlighted there.
 const isActive = (pathname: string | null, href: string) =>
   pathname !== null &&
+  !href.includes("#") &&
   (href === "/feed" ? pathname === "/feed" || pathname.startsWith("/post/") : pathname.startsWith(href));
 
 export function NavLinks() {
@@ -50,7 +54,7 @@ export function MobileTabBar() {
       className="nb-ink on-ink fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-2 border-t-[length:var(--stroke)] border-ink px-3 pt-2 sm:hidden"
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
-      {links.map(({ href, label, Icon }) => {
+      {tabs.map(({ href, label, Icon }) => {
         const active = isActive(pathname, href);
         return (
           <Link

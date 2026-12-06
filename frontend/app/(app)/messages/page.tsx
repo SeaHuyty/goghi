@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { InboxList } from "@/components/messages/InboxList";
@@ -36,8 +37,12 @@ async function InboxLoader() {
           <ul className="flex flex-col gap-3">
             {newPeople.map((p) => (
               <li key={p.id} className="flex items-center gap-3">
-                <Avatar author={p} size="sm" />
-                <p className="min-w-0 flex-1 truncate text-sm font-bold">{p.name}</p>
+                <Link href={`/profile/${p.id}`} className="group flex min-w-0 flex-1 items-center gap-3">
+                  <Avatar author={p} size="sm" />
+                  <span className="min-w-0 flex-1 truncate text-sm font-bold group-hover:underline group-hover:decoration-2 group-hover:underline-offset-2">
+                    {p.name}
+                  </span>
+                </Link>
                 <StartChatButton userId={p.id} name={p.name} />
               </li>
             ))}

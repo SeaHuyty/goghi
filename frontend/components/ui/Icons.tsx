@@ -117,3 +117,56 @@ export const QuoteIcon = ({ className = "size-5" }: P) => (
     <path d="M4 20h4l2-8V4H4v8h3l-3 8ZM14 20h4l2-8V4h-6v8h3l-3 8Z" />
   </svg>
 );
+export const MailIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+    <path d="m3.5 7 8.5 6 8.5-6" />
+  </svg>
+);
+export const AtIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-3.9 7.9" />
+  </svg>
+);
+export const LockIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <rect x="4" y="10.5" width="16" height="10.5" rx="2.5" />
+    <path d="M8 10.5V7a4 4 0 0 1 8 0v3.5" />
+    <path d="M12 15v2" />
+  </svg>
+);
+export const EyeIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
+export const EyeOffIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-2.6 3.6" />
+    <path d="M6.6 6.6C3.7 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6" />
+    <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2" />
+    <path d="m3 3 18 18" />
+  </svg>
+);
+export const MessageIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-9l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1Z" />
+    <path d="M8 10h8M8 13h5" />
+  </svg>
+);
+export const UserPlusIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="10" cy="8" r="4" />
+    <path d="M2 21a8 8 0 0 1 13.3-6" />
+    <path d="M19 14v6M16 17h6" />
+  </svg>
+);
+export const UserCheckIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="10" cy="8" r="4" />
+    <path d="M2 21a8 8 0 0 1 13.3-6" />
+    <path d="m16 18 2 2 4-4" />
+  </svg>
+);

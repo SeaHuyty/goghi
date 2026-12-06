@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { CommentWithAuthor, FeedPost, Message } from "../types";
 import { getFeed, getReplies } from "./feed";
-import { follow } from "./follows";
+import { follow, listFollowing, unfollow } from "./follows";
 import { openConversation, postMessage } from "./messages";
 import { parseMusicUrl } from "../music";
 import { createComment, createPost, deletePost, deleteRepost, getPost, likePost, unlikePost, uploadFile } from "./posts";
@@ -115,4 +116,43 @@ export async function loadReplies(commentId: string): Promise<CommentWithAuthor[
 /** Next page of the feed for "Load more". */
 export async function loadMoreFeed(page: number): Promise<FeedPost[]> {
   return getFeed(page);
+}
+
+/**
+ * Follow (true) or unfollow (false) someone; resolves to the new state. Repeating the current state is
+ * fine: following twice makes user-service fail, so that case checks whether the follow already exists,
+ * and unfollowing someone you don't follow (404) counts as done.
+ */
+export async function setFollowing(userId: string, follow_: boolean): Promise<boolean> {
+  const me = await getCurrentUserId();
+  if (userId === me) throw new Error("You can't follow yourself.");
+  if (follow_) {
+    try {
+      await follow(userId, me);
+    } catch (e) {
+      const following = await listFollowing(me);
+      if (!following.some((f) => f.user_id === userId)) throw e;
+    }
+  } else {
+    try {
+      await unfollow(userId, me);
+    } catch (e) {
+      if (!(e instanceof ApiError && e.status === 404)) throw e;
+    }
+  }
+  revalidatePath("/feed");
+  revalidatePath("/messages");
+  revalidatePath("/profile");
+  revalidatePath(`/profile/${userId}`);
+  return follow_;
+}
+
+export async function unfollowUser(userId: string) {
+  await setFollowing(userId, false);
+}
+
+/** "Message" on a profile: open (or reuse) the conversation with this user and go to it. */
+export async function messageUser(userId: string) {
+  const id = await startConversation(userId);
+  redirect(`/messages/${id}`);
 }
