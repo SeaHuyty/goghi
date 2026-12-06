@@ -21,7 +21,6 @@ export function CommentForm({
   const [text, setText] = useState(replyTo ? `@${replyTo.name.split(" ")[0]} ` : "");
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
-  // Shown when the form lives on a feed card, where the new comment itself is not visible.
   const [posted, setPosted] = useState(false);
 
   function onSubmit(e: React.FormEvent) {
@@ -66,7 +65,6 @@ export function CommentForm({
           maxLength={2000}
           autoFocus={!!replyTo}
           onFocus={(e) => {
-            // Put the cursor after the "@name " prefill.
             const end = e.currentTarget.value.length;
             e.currentTarget.setSelectionRange(end, end);
           }}

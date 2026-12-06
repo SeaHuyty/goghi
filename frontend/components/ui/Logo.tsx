@@ -1,6 +1,5 @@
 import Image from "next/image";
 
-/** The gopher mascot, shown in greyscale to match the monochrome theme. */
 export function Logo({ size = 36 }: { size?: number }) {
   return (
     <Image

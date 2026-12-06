@@ -1,10 +1,6 @@
 import type { ReactNode } from "react";
 import { DotGrid, Starburst } from "./shapes";
 
-/**
- * Visible page title: index number + squared display heading + mono caption,
- * so each page says where you are. Decorations are aria-hidden.
- */
 export function PageHeading({
   index,
   title,

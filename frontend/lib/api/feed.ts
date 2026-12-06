@@ -7,7 +7,6 @@ import { getUser, toAuthor } from "./users";
 
 const UNKNOWN: Omit<Author, "id"> = { name: "Unknown user", image_url: null };
 
-/** post-service returns this many posts per page. */
 export const FEED_PAGE_SIZE = 30;
 
 export async function getFeed(page = 0): Promise<FeedPost[]> {
@@ -15,7 +14,6 @@ export async function getFeed(page = 0): Promise<FeedPost[]> {
   return withAuthorsAndLikes(posts, me);
 }
 
-/** One post with its author and whether the current user liked it; null if it doesn't exist. */
 export async function getPostDetail(postId: string): Promise<FeedPost | null> {
   const [me, post] = await Promise.all([getCurrentUserId(), getPost(postId)]);
   if (!post) return null;

@@ -7,7 +7,6 @@ import { Avatar } from "@/components/ui/Avatar";
 import { ImageIcon } from "@/components/ui/Icons";
 
 const MAX_IMAGES = 10;
-// Keep in sync with MaxUploadSize and the allowed types in post-service.
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
 
@@ -55,7 +54,6 @@ export function Composer({ user }: { user: User }) {
 
     startTransition(async () => {
       try {
-        // One at a time, so each request stays under the body size limit and the order is kept.
         const urls: string[] = [];
         for (const { file } of images) {
           const formData = new FormData();
@@ -137,7 +135,7 @@ export function Composer({ user }: { user: User }) {
           hidden
           onChange={(e) => {
             addImages(e.target.files);
-            e.target.value = ""; // allow picking the same file again
+            e.target.value = "";
           }}
         />
         <button

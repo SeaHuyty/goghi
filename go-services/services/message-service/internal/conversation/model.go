@@ -3,8 +3,8 @@ package conversation
 import "time"
 
 type Conversation struct {
-	ID      string    `json:"id"`
-	UserIDs [2]string `json:"user_ids"`
+	ID            string       `json:"id"`
+	UserIDs       [2]string    `json:"user_ids"`
 	OtherUserID   string       `json:"other_user_id"`
 	LastMessage   *LastMessage `json:"last_message"`
 	UnreadCount   int          `json:"unread_count"`

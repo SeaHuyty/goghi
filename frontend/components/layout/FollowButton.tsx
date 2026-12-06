@@ -9,7 +9,7 @@ export function FollowButton({ userId, name }: { userId: string; name?: string }
 
   function onClick() {
     if (following || pending) return;
-    setFollowing(true); // optimistic
+    setFollowing(true);
     startTransition(async () => {
       try {
         await followUser(userId);

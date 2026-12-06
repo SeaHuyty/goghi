@@ -1,6 +1,5 @@
 import { Svg, type ShapeProps } from "./svg";
 
-/** Grid of dots. With `fade`, dots shrink from left to right like a halftone. */
 export function DotGrid({ className, cols = 6, rows = 4, fade = false }: ShapeProps & { cols?: number; rows?: number; fade?: boolean }) {
   const gap = 10;
   return (
@@ -15,12 +14,10 @@ export function DotGrid({ className, cols = 6, rows = 4, fade = false }: ShapePr
   );
 }
 
-/** Block of diagonal stripes. */
 export function Stripes({ className, count = 7 }: ShapeProps & { count?: number }) {
   const w = 100 / count;
   return (
     <Svg viewBox="0 0 100 100" className={className}>
-      {/* the svg viewport clips the overflow, so no clipPath (and no duplicate ids) is needed */}
       <g fill="currentColor">
         {Array.from({ length: count * 2 + 1 }, (_, i) => (
           <polygon
@@ -33,7 +30,6 @@ export function Stripes({ className, count = 7 }: ShapeProps & { count?: number 
   );
 }
 
-/** Row of chevrons pointing right, like a direction strip. */
 export function Chevrons({ className, count = 6 }: ShapeProps & { count?: number }) {
   return (
     <Svg viewBox={`0 0 ${count * 20} 20`} className={className}>
@@ -44,7 +40,6 @@ export function Chevrons({ className, count = 6 }: ShapeProps & { count?: number
   );
 }
 
-/** Decorative barcode. Bar widths come from the seed so the same seed always gives the same code. */
 export function Barcode({ className, seed = "goghi", bars = 28 }: ShapeProps & { seed?: string; bars?: number }) {
   let h = 7;
   for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
@@ -65,7 +60,6 @@ export function Barcode({ className, seed = "goghi", bars = 28 }: ShapeProps & {
   );
 }
 
-/** Stack of horizontal bars getting thinner, a "speed lines" block. */
 export function SpeedLines({ className, count = 6 }: ShapeProps & { count?: number }) {
   return (
     <Svg viewBox="0 0 100 60" className={className}>

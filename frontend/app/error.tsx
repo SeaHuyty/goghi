@@ -1,4 +1,4 @@
-"use client"; // Error boundaries must be Client Components
+"use client";
 
 import Link from "next/link";
 import { useEffect } from "react";

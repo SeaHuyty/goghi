@@ -1,5 +1,3 @@
--- Mock data for local development. Runs once on a fresh volume
--- (docker-entrypoint-initdb.d). Every account's password is: password123
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 INSERT INTO users (id, name, bio, email, image_url, password, created_at, updated_at) VALUES
@@ -10,8 +8,6 @@ INSERT INTO users (id, name, bio, email, image_url, password, created_at, update
   ('e5a2c80d-34f1-4b79-8d6a-92c7e1f3b505', 'Sreyneang Kim',  NULL,                          'sreyneang@goghi.dev','https://i.pinimg.com/736x/b3/23/2b/b3232b87501126b662f3f91d0a50650b.jpg',  crypt('password123', gen_salt('bf')), now() - interval '12 days', now() - interval '12 days')
 ON CONFLICT DO NOTHING;
 
--- user_id is the person being followed, follower_id is the follower.
--- Dara (8d41…) is followed by Sokha, Lina, Vireak, Sreyneang and follows Sokha and Vireak.
 INSERT INTO followers (user_id, follower_id, created_at) VALUES
   ('8d41b6f0-2c97-4a3e-b5d8-0e6f93a1c702', '3f2a9c1e-7b64-4d8a-9e21-5c0a1b7d4e01', now() - interval '20 days'),
   ('8d41b6f0-2c97-4a3e-b5d8-0e6f93a1c702', 'c7e05a92-91d3-4f6b-8a14-3b2d7c5e9f03', now() - interval '20 days'),

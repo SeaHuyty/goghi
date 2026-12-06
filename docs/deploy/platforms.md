@@ -56,7 +56,8 @@ Railway's Free plan **can** run a public Docker Hub image (private registries ne
    - `USER_SERVICE_URL` = Render URL
    - `POST_SERVICE_URL` = Koyeb URL
    - `MESSAGE_SERVICE_URL` = Railway URL
-   - `CURRENT_USER_ID` = `8d41b6f0-2c97-4a3e-b5d8-0e6f93a1c702`
+   - `AUTH_SERVICE_URL`, `NOTIFICATION_SERVICE_URL` = the auth-service and notification-service URLs
+   - The Go services additionally need `JWT_SECRET` (all of them, same value), `INTERNAL_API_TOKEN` (user-service and auth-service) and `NATS_URL` (post, user, notification). Hosting for auth-service, notification-service and NATS is not covered by this guide yet.
 4. **Deploy**. Vercel then redeploys by itself on every push (production on `main`, previews on other branches).
 5. Env var changes apply **only to new deployments**: after editing one, **Deployments → ⋯ → Redeploy**.
 6. Optional: **Settings → Functions → Function Regions**: the default is Washington, D.C. (`iad1`); Hobby allows one region. The frontend calls the services from the server, so pick the region closest to most of them (e.g. `sin1` Singapore if Render/Railway are in Asia).

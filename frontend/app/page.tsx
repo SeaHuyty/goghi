@@ -10,12 +10,10 @@ import { FEED_PAGE_SIZE, getFeed } from "@/lib/api/feed";
 import { getCurrentUser } from "@/lib/api/session";
 
 async function FeedLoader() {
-  // The feed is user-specific and time-relative, so render per request, not at build time.
   await connection();
   const [me, posts] = await Promise.all([getCurrentUser(), getFeed()]);
   return (
     <div className="flex flex-col gap-6">
-      {/* anchor for "New post" links elsewhere in the app */}
       <div id="compose" className="scroll-mt-28">
         <Composer user={me} />
       </div>

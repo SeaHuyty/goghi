@@ -7,7 +7,6 @@ import { PostImages } from "./PostImages";
 import { PostActions } from "./PostActions";
 import { CommentForm } from "./CommentForm";
 
-/** One post. `detail` is the version on the post page: no inline comment box, caption not linked. */
 export function PostCard({ post, detail = false }: { post: FeedPost; detail?: boolean }) {
   const kind = post.images.length > 1 ? `album · ${post.images.length} photos` : post.images.length === 1 ? "photo" : "note";
   return (

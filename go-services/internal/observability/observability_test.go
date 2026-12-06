@@ -144,7 +144,7 @@ func TestMetricsUseRoutePatterns(t *testing.T) {
 		`http_requests_total{method="GET",route="GET /users/{id}",service="test-service",status="404"} 1`,
 		`http_requests_total{method="GET",route="GET /boom",service="test-service",status="500"} 1`,
 		`http_request_duration_seconds_count{method="GET",route="GET /users/{id}",service="test-service"} 3`,
-		`http_requests_in_flight{service="test-service"} 1`, // the /metrics request itself
+		`http_requests_in_flight{service="test-service"} 1`,
 		`go_goroutines`,
 	} {
 		if !strings.Contains(body, want) {

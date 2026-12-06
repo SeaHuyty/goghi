@@ -1,6 +1,3 @@
-// Package observability gives every goghi service the same JSON request logs
-// (log/slog) and Prometheus metrics, so the three services can be watched the
-// same way locally (Prometheus + Grafana in Compose) and in the cloud (/metrics).
 package observability
 
 import (
@@ -21,10 +18,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
 
-// RequestIDHeader carries the request ID between the frontend, the services and the logs.
 const RequestIDHeader = "X-Request-ID"
 
-// Observer holds one service's logger and metrics.
 type Observer struct {
 	Service string
 	Logger  *slog.Logger
@@ -35,8 +30,6 @@ type Observer struct {
 	inFlight prometheus.Gauge
 }
 
-// New creates the observer for a service. Logs are JSON on stdout; set
-// LOG_LEVEL=debug|info|warn|error to change the level (default info).
 func New(service string) *Observer {
 	return newObserver(service, os.Stdout)
 }
@@ -76,19 +69,10 @@ func newObserver(service string, logOutput io.Writer) *Observer {
 	return o
 }
 
-// MetricsHandler serves the Prometheus metrics. Mount it at GET /metrics.
 func (o *Observer) MetricsHandler() http.Handler {
 	return promhttp.HandlerFor(o.registry, promhttp.HandlerOpts{Registry: o.registry})
 }
 
-// Middleware wraps the service's router. For every request it:
-//   - reuses the caller's X-Request-ID or creates one, and returns it in the response;
-//   - records http_requests_total, http_request_duration_seconds and in-flight requests;
-//   - writes one JSON log line (except for /health and /metrics, which would only be noise);
-//   - turns a panic into a 500 response and an error log with the stack trace.
-//
-// The route label is the ServeMux pattern (e.g. "GET /users/{id}"), not the raw
-// path, so user IDs never become separate metric series.
 func (o *Observer) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
@@ -101,7 +85,7 @@ func (o *Observer) Middleware(next http.Handler) http.Handler {
 		defer func() {
 			o.inFlight.Dec()
 			if p := recover(); p != nil {
-				if p == http.ErrAbortHandler { // client went away; let net/http handle it
+				if p == http.ErrAbortHandler {
 					panic(p)
 				}
 				o.Logger.Error("panic while handling request",
@@ -120,7 +104,7 @@ func (o *Observer) Middleware(next http.Handler) http.Handler {
 }
 
 func (o *Observer) observe(r *http.Request, rec *recorder, id string, elapsed time.Duration) {
-	route := r.Pattern // set by ServeMux while routing; empty when no route matched
+	route := r.Pattern
 	if route == "" {
 		route = "unmatched"
 	}
@@ -155,13 +139,11 @@ func (o *Observer) observe(r *http.Request, rec *recorder, id string, elapsed ti
 
 type requestIDKey struct{}
 
-// RequestID returns the request ID the middleware stored in the context, or "".
 func RequestID(ctx context.Context) string {
 	id, _ := ctx.Value(requestIDKey{}).(string)
 	return id
 }
 
-// requestID keeps a caller's ID if it is short and plain, otherwise makes a new one.
 func requestID(incoming string) string {
 	if n := len(incoming); n > 0 && n <= 64 && strings.IndexFunc(incoming, func(c rune) bool {
 		return !(c == '-' || c == '_' || c == '.' || ('0' <= c && c <= '9') || ('a' <= c && c <= 'z') || ('A' <= c && c <= 'Z'))
@@ -173,7 +155,6 @@ func requestID(incoming string) string {
 	return hex.EncodeToString(b)
 }
 
-// clientIP prefers the first X-Forwarded-For hop, which the hosting platforms' proxies set.
 func clientIP(r *http.Request) string {
 	if fwd := r.Header.Get("X-Forwarded-For"); fwd != "" {
 		first, _, _ := strings.Cut(fwd, ",")
@@ -194,7 +175,6 @@ func parseLevel(s string) slog.Level {
 	return level
 }
 
-// recorder remembers the status code and body size the handler wrote.
 type recorder struct {
 	http.ResponseWriter
 	status      int
@@ -217,5 +197,4 @@ func (r *recorder) Write(b []byte) (int, error) {
 	return n, err
 }
 
-// Unwrap lets http.ResponseController reach the real writer (Flush, deadlines).
 func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }

@@ -10,7 +10,6 @@ type Props = {
   initialLiked: boolean;
   initialCount: number;
   commentCount: number;
-  /** On the post page the comment button jumps to the comments below instead of opening the page. */
   detail?: boolean;
 };
 
@@ -24,7 +23,6 @@ export function PostActions({ postId, initialLiked, initialCount, commentCount, 
 
   async function toggleLike() {
     const next = !liked;
-    // Optimistic update, rolled back if the server call fails.
     setLikedState(next);
     setCount((c) => c + (next ? 1 : -1));
     if (next) setPop((n) => n + 1);
@@ -46,7 +44,6 @@ export function PostActions({ postId, initialLiked, initialCount, commentCount, 
         setTimeout(() => setCopied(false), 1600);
       }
     } catch {
-      /* user closed the share sheet */
     }
   }
 
@@ -77,7 +74,6 @@ export function PostActions({ postId, initialLiked, initialCount, commentCount, 
 
       <button type="button" onClick={share} className="nb-btn ml-auto size-9 sm:w-auto sm:px-3">
         <ShareIcon className="size-[18px]" />
-        {/* text is visible from sm up; on phones it stays readable by screen readers */}
         <span aria-live="polite" className="sr-only text-xs sm:not-sr-only">
           {copied ? "Link copied" : "Share"}
         </span>

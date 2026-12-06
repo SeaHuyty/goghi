@@ -18,7 +18,6 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
     <section className="nb-card overflow-hidden" aria-labelledby="profile-name">
       <TitleBar title="my profile" code={user.id} />
 
-      {/* black banner with wireframe decorations */}
       <div className="nb-ink relative h-36 overflow-hidden border-b-[length:var(--stroke)] border-ink sm:h-44" aria-hidden>
         <PerspectiveGrid className="absolute inset-x-0 bottom-0 h-20 w-full text-white/40 sm:h-24" />
         <WireGlobe className="absolute -top-6 right-6 size-32 text-white sm:right-14 sm:size-40" />
@@ -33,7 +32,6 @@ export function ProfileHeader({ profile }: { profile: Profile }) {
           <div className="relative z-10 rounded-full bg-card p-1">
             <Avatar author={user} size="xl" ring />
           </div>
-          {/* Profile editing doesn't exist yet, so offer the actions that do. */}
           <div className="relative z-10 flex gap-2">
             <Link href="/messages" className="nb-btn px-3 py-2 text-xs" aria-label="Messages">
               <SendIcon className="size-4" />

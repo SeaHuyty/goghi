@@ -5,16 +5,14 @@ import type { PostImage } from "@/lib/types";
 
 const MIN_RATIO = 4 / 5;
 const MAX_RATIO = 1.91;
-const FALLBACK_RATIO = 4 / 3; // until real dimensions are known
+const FALLBACK_RATIO = 4 / 3;
 
 const clamp = (r: number) => Math.min(MAX_RATIO, Math.max(MIN_RATIO, r));
 
 export function PostImages({ images }: { images: PostImage[] }) {
   const ref = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
-  // Natural ratio per image id: from width/height if the API sends them, else measured on load.
   const [measured, setMeasured] = useState<Record<string, number>>({});
-  // Images that failed to load get a retro placeholder instead of a broken-image icon.
   const [failed, setFailed] = useState<Record<string, true>>({});
 
   if (images.length === 0) return null;
@@ -32,7 +30,6 @@ export function PostImages({ images }: { images: PostImage[] }) {
 
   const measure = (id: string, el: HTMLImageElement | null) => {
     if (!el || !el.complete) return;
-    // The image can fail before React attaches onError (server-rendered HTML), so check here too.
     if (!el.naturalWidth) {
       setFailed((f) => (f[id] ? f : { ...f, [id]: true }));
       return;
@@ -55,7 +52,6 @@ export function PostImages({ images }: { images: PostImage[] }) {
       >
         {images.map((image, i) => {
           const r = ratioOf(image);
-          // Crop only when the image is close to the box; otherwise show it whole.
           const fits = !r || Math.abs(r - box) / box < 0.15;
           return (
             <div
