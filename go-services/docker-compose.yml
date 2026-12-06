@@ -127,6 +127,9 @@ services:
       MESSAGE_SERVICE_URL: http://message-service:8083
       # Signs the login session cookie (at least 32 characters).
       SESSION_SECRET: ${SESSION_SECRET:?copy .env.example to .env}
+      # Local Docker serves http://localhost, so allow the cookie without the Secure flag.
+      # Never set this on a real (https) deployment.
+      INSECURE_COOKIES: "1"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
       interval: 15s

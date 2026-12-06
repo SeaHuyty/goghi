@@ -3,7 +3,6 @@ import { connection } from "next/server";
 import { Composer } from "@/components/feed/Composer";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedSkeleton";
-import { Header } from "@/components/layout/Header";
 import { Suggestions } from "@/components/layout/Suggestions";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { FEED_PAGE_SIZE, getFeed } from "@/lib/api/feed";
@@ -32,7 +31,6 @@ async function SuggestionsLoader() {
 export default function Home() {
   return (
     <>
-      <Header />
       <main
         id="main"
         className="mx-auto flex w-full max-w-5xl flex-col items-center gap-10 px-4 pb-28 pt-6 sm:pb-16 lg:flex-row lg:items-start lg:justify-center lg:gap-8"

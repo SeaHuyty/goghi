@@ -4,7 +4,6 @@ import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { CommentsSection } from "@/components/feed/CommentsSection";
 import { PostCard } from "@/components/feed/PostCard";
-import { Header } from "@/components/layout/Header";
 import { BackIcon } from "@/components/ui/Icons";
 import { LoadingBar, Window } from "@/components/ui/Window";
 import { getComments, getPostDetail } from "@/lib/api/feed";
@@ -44,10 +43,9 @@ function PostSkeleton() {
 export default function PostPage(props: PageProps<"/post/[id]">) {
   return (
     <>
-      <Header />
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-16">
         <nav aria-label="Breadcrumb" className="mb-5 flex items-center gap-3">
-          <Link href="/" className="nb-btn px-3 py-1.5 text-xs">
+          <Link href="/feed" className="nb-btn px-3 py-1.5 text-xs">
             <BackIcon className="size-4" /> Feed
           </Link>
           <span className="nb-caption font-bold text-muted" aria-current="page">

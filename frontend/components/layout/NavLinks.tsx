@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { HomeIcon, SendIcon, UserIcon } from "@/components/ui/Icons";
 
 const links = [
-  { href: "/", label: "Feed", Icon: HomeIcon },
+  { href: "/feed", label: "Feed", Icon: HomeIcon },
   { href: "/messages", label: "Messages", Icon: SendIcon },
   { href: "/profile", label: "Profile", Icon: UserIcon },
 ];
@@ -13,7 +13,7 @@ const links = [
 // A post page belongs to the feed, so "Feed" stays highlighted there.
 const isActive = (pathname: string | null, href: string) =>
   pathname !== null &&
-  (href === "/" ? pathname === "/" || pathname.startsWith("/post/") : pathname.startsWith(href));
+  (href === "/feed" ? pathname === "/feed" || pathname.startsWith("/post/") : pathname.startsWith(href));
 
 export function NavLinks() {
   return <NavLinksView pathname={usePathname()} />;

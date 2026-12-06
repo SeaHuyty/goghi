@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { Header } from "@/components/layout/Header";
 import { ChatThread } from "@/components/messages/ChatThread";
 import { Avatar } from "@/components/ui/Avatar";
 import { BackIcon } from "@/components/ui/Icons";
@@ -59,7 +58,6 @@ function ThreadSkeleton() {
 export default function ConversationPage(props: PageProps<"/messages/[id]">) {
   return (
     <>
-      <Header />
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-6">
         <div className="nb-card flex h-[calc(100svh-13rem)] min-h-[26rem] flex-col overflow-hidden sm:h-[calc(100svh-9rem)]">
           <Suspense fallback={<ThreadSkeleton />}>

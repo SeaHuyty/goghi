@@ -1,7 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
-import { Header } from "@/components/layout/Header";
 import { PostGrid } from "@/components/profile/PostGrid";
 import { ProfileHeader } from "@/components/profile/ProfileHeader";
 import { getProfile } from "@/lib/api/feed";
@@ -43,7 +42,6 @@ function ProfileSkeleton() {
 export default function ProfilePage() {
   return (
     <>
-      <Header />
       <main id="main" className="mx-auto w-full max-w-3xl px-4 pb-28 pt-6 sm:pb-16">
         <Suspense fallback={<ProfileSkeleton />}>
           <ProfileLoader />

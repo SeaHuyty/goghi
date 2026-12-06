@@ -1,20 +1,20 @@
 import "server-only";
+import { cache } from "react";
+import { redirect } from "next/navigation";
+import { getSession } from "../auth/session";
 import { getUser } from "./users";
 import type { User } from "../types";
 
-/**
- * TODO: replace with real auth. Until then the signed-in user comes from CURRENT_USER_ID in .env.local.
- */
-export async function getCurrentUserId(): Promise<string> {
-  const id = process.env.CURRENT_USER_ID;
-  if (!id) {
-    throw new Error("CURRENT_USER_ID is not set. Create a user (see .env.example) and put its id in .env.local.");
-  }
-  return id;
-}
+/** The logged-in user's id, from the signed session cookie. Without a session, go to the login page. */
+export const getCurrentUserId = cache(async (): Promise<string> => {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  return session.userId;
+});
 
-export async function getCurrentUser(): Promise<User> {
+/** The logged-in user. A session for a user that no longer exists is treated as logged out. */
+export const getCurrentUser = cache(async (): Promise<User> => {
   const user = await getUser(await getCurrentUserId());
-  if (!user) throw new Error("CURRENT_USER_ID does not match any user in user-service.");
+  if (!user) redirect("/logout");
   return user;
-}
+});

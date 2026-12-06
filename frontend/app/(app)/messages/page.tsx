@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { Header } from "@/components/layout/Header";
 import { InboxList } from "@/components/messages/InboxList";
 import { StartChatButton } from "@/components/messages/StartChatButton";
 import { Avatar } from "@/components/ui/Avatar";
@@ -68,7 +67,6 @@ function InboxSkeleton() {
 export default function MessagesPage() {
   return (
     <>
-      <Header />
       <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-16">
         <PageHeading index="02" title="Messages" caption="Private, one to one" />
         <Window title="inbox">

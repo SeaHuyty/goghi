@@ -33,7 +33,7 @@ export default function Error({ error, retry }: { error: unknown; retry: () => v
             <button type="button" onClick={() => retry()} className="nb-btn flex-1 bg-white px-4 py-2.5 text-xs text-ink">
               <RetryIcon className="size-4" /> Try again
             </button>
-            <Link href="/" className="nb-btn flex-1 bg-ink px-4 py-2.5 text-xs text-white">
+            <Link href="/feed" className="nb-btn flex-1 bg-ink px-4 py-2.5 text-xs text-white">
               Go to feed
             </Link>
           </div>

@@ -78,3 +78,42 @@ export const RetryIcon = ({ className = "size-5" }: P) => (
     <path d="M20 4v7h-7" />
   </svg>
 );
+export const RepostIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="m17 2 4 4-4 4" />
+    <path d="M3 11V9a3 3 0 0 1 3-3h15" />
+    <path d="m7 22-4-4 4-4" />
+    <path d="M21 13v2a3 3 0 0 1-3 3H3" />
+  </svg>
+);
+export const MusicIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M9 18V5l12-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="18" cy="16" r="3" />
+  </svg>
+);
+export const LogoutIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+    <path d="m16 17 5-5-5-5" />
+    <path d="M21 12H9" />
+  </svg>
+);
+export const MoreIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className} fill="currentColor" stroke="none">
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </svg>
+);
+export const CloseIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M18 6 6 18M6 6l12 12" />
+  </svg>
+);
+export const QuoteIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <path d="M4 20h4l2-8V4H4v8h3l-3 8ZM14 20h4l2-8V4h-6v8h3l-3 8Z" />
+  </svg>
+);

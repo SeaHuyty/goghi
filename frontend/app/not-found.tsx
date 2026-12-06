@@ -23,7 +23,7 @@ export default function NotFound() {
             </h1>
             <p className="mt-1 text-sm text-muted">This post or page doesn’t exist, or it was deleted.</p>
             <div className="mt-5 flex flex-wrap gap-3">
-              <Link href="/" className="nb-btn nb-btn-primary px-5 py-2.5 text-xs">
+              <Link href="/feed" className="nb-btn nb-btn-primary px-5 py-2.5 text-xs">
                 Back to the feed
               </Link>
               <Link href="/messages" className="nb-btn px-5 py-2.5 text-xs">
