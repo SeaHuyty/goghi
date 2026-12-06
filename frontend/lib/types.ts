@@ -26,6 +26,15 @@ export type Post = {
   images: PostImage[];
   like_count: number;
   comment_count: number;
+  repost_count: number;
+  /** Set on reposts: the id of the shared post. No caption, photos or music = a plain repost. */
+  repost_of: string | null;
+  music_url: string | null;
+  /** The reposted post (one level deep); missing when it was deleted. */
+  original?: Post;
+  /** Only present when the request passed ?viewer=<userId>. */
+  liked_by_me?: boolean;
+  reposted_by_me?: boolean;
   created_at: string;
   updated_at: string;
 };
@@ -36,6 +45,7 @@ export type Comment = {
   user_id: string;
   content: string;
   parent_id: string | null;
+  image_url: string | null;
   reply_count: number;
   created_at: string;
 };
@@ -79,15 +89,29 @@ export type Conversation = {
 
 export type Author = Pick<User, "id" | "name" | "image_url">;
 
-/** A post joined with its author (post-service only returns user_id). */
-export type FeedPost = Post & {
+/** Title, cover and artist of a music link, from the provider's oEmbed endpoint. */
+export type MusicMeta = {
+  title: string;
+  thumbnail_url: string | null;
+  author_name: string | null;
+};
+
+/** A post joined with its author (post-service only returns user_id) and the viewer's flags. */
+export type FeedPostBase = Omit<Post, "original" | "liked_by_me" | "reposted_by_me"> & {
   author: Author;
   liked_by_me: boolean;
+  reposted_by_me: boolean;
+  music: MusicMeta | null;
+};
+
+export type FeedPost = FeedPostBase & {
+  /** The reposted post with its author; null when this isn't a repost or the original was deleted. */
+  original: FeedPostBase | null;
 };
 
 export type Profile = {
   user: User;
-  posts: Post[];
+  posts: FeedPost[];
   follower_count: number;
   following_count: number;
 };

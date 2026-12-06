@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { PostImage } from "@/lib/types";
 
 const MIN_RATIO = 4 / 5;
@@ -17,6 +17,23 @@ export function PostImages({ images }: { images: PostImage[] }) {
   // Images that failed to load get a retro placeholder instead of a broken-image icon.
   const [failed, setFailed] = useState<Record<string, true>>({});
 
+  // Stable callbacks: an inline ref callback runs again on every render, and setting state from it
+  // re-renders, which could loop.
+  const fail = useCallback((id: string) => setFailed((f) => (f[id] ? f : { ...f, [id]: true })), []);
+  const measure = useCallback(
+    (id: string, el: HTMLImageElement | null) => {
+      if (!el || !el.complete) return;
+      // The image can fail before React attaches onError (server-rendered HTML), so check here too.
+      if (!el.naturalWidth) {
+        fail(id);
+        return;
+      }
+      const r = el.naturalWidth / el.naturalHeight;
+      setMeasured((m) => (m[id] === r ? m : { ...m, [id]: r }));
+    },
+    [fail],
+  );
+
   if (images.length === 0) return null;
 
   const ratioOf = (img: PostImage) =>
@@ -28,17 +45,6 @@ export function PostImages({ images }: { images: PostImage[] }) {
   const onScroll = () => {
     const el = ref.current;
     if (el) setIndex(Math.round(el.scrollLeft / el.clientWidth));
-  };
-
-  const measure = (id: string, el: HTMLImageElement | null) => {
-    if (!el || !el.complete) return;
-    // The image can fail before React attaches onError (server-rendered HTML), so check here too.
-    if (!el.naturalWidth) {
-      setFailed((f) => (f[id] ? f : { ...f, [id]: true }));
-      return;
-    }
-    const r = el.naturalWidth / el.naturalHeight;
-    setMeasured((m) => (m[id] === r ? m : { ...m, [id]: r }));
   };
 
   const go = (step: number) => {
@@ -68,16 +74,13 @@ export function PostImages({ images }: { images: PostImage[] }) {
                   <span className="nb-tag border-ink bg-card px-3 py-1 text-ink">✕ Photo unavailable</span>
                 </div>
               ) : (
-                // eslint-disable-next-line @next/next/no-img-element -- remote user-supplied URLs
-                <img
-                  ref={(el) => measure(image.id, el)}
-                  onLoad={(e) => measure(image.id, e.currentTarget)}
-                  onError={() => setFailed((f) => ({ ...f, [image.id]: true }))}
-                  src={image.url}
+                <Photo
+                  image={image}
                   alt={`Photo ${i + 1} of ${images.length}`}
-                  loading={i === 0 ? "eager" : "lazy"}
-                  referrerPolicy="no-referrer"
-                  className={`size-full ${fits ? "object-cover" : "object-contain"}`}
+                  eager={i === 0}
+                  cover={fits}
+                  onMeasure={measure}
+                  onFail={fail}
                 />
               )}
             </div>
@@ -125,5 +128,37 @@ export function PostImages({ images }: { images: PostImage[] }) {
         </div>
       )}
     </div>
+  );
+}
+
+function Photo({
+  image,
+  alt,
+  eager,
+  cover,
+  onMeasure,
+  onFail,
+}: {
+  image: PostImage;
+  alt: string;
+  eager: boolean;
+  cover: boolean;
+  onMeasure: (id: string, el: HTMLImageElement | null) => void;
+  onFail: (id: string) => void;
+}) {
+  const { id } = image;
+  const ref = useCallback((el: HTMLImageElement | null) => onMeasure(id, el), [id, onMeasure]);
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- remote user-supplied URLs
+    <img
+      ref={ref}
+      onLoad={(e) => onMeasure(id, e.currentTarget)}
+      onError={() => onFail(id)}
+      src={image.url}
+      alt={alt}
+      loading={eager ? "eager" : "lazy"}
+      referrerPolicy="no-referrer"
+      className={`size-full ${cover ? "object-cover" : "object-contain"}`}
+    />
   );
 }

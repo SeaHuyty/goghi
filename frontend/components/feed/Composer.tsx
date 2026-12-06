@@ -1,12 +1,14 @@
 "use client"
 
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useEffect, useId, useRef, useState, useTransition } from "react";
 import type { User } from "@/lib/types";
 import { addPost, uploadImage } from "@/lib/api/actions";
+import { parseMusicUrl } from "@/lib/music";
 import { Avatar } from "@/components/ui/Avatar";
-import { ImageIcon } from "@/components/ui/Icons";
+import { CloseIcon, ImageIcon, MusicIcon } from "@/components/ui/Icons";
 import { TitleBar } from "@/components/ui/Window";
 import { Asterisk } from "@/components/ui/shapes";
+import { MusicSleeve } from "./MusicSleeve";
 
 const MAX_IMAGES = 10;
 // Keep in sync with MaxUploadSize and the allowed types in post-service.
@@ -23,6 +25,15 @@ export function Composer({ user }: { user: User }) {
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [musicOpen, setMusicOpen] = useState(false);
+  const [musicUrl, setMusicUrl] = useState("");
+  const musicId = useId();
+
+  const music = musicUrl.trim();
+  const musicEmbed = music ? parseMusicUrl(music) : null;
+  const musicInvalid = !!music && !musicEmbed;
+  // A post needs words, photos or music; a pasted but unsupported link blocks posting.
+  const canPost = (!!caption.trim() || images.length > 0 || !!musicEmbed) && !musicInvalid && !pending;
 
   // "New post" links point at #compose: open the composer instead of only scrolling to it.
   useEffect(() => {
@@ -57,12 +68,19 @@ export function Composer({ user }: { user: User }) {
     setImages([]);
     setNotice("");
     setFailed(false);
+    setMusicUrl("");
+    setMusicOpen(false);
     setOpen(false);
+  }
+
+  function removeMusic() {
+    setMusicUrl("");
+    setMusicOpen(false);
   }
 
   function onSubmit(e: React.SubmitEvent) {
     e.preventDefault();
-    if (!caption.trim() || pending) return;
+    if (!canPost) return;
     setFailed(false);
 
     startTransition(async () => {
@@ -74,7 +92,7 @@ export function Composer({ user }: { user: User }) {
           formData.append("file", file);
           urls.push(await uploadImage(formData));
         }
-        await addPost(caption, urls);
+        await addPost(caption, urls, musicEmbed ? music : undefined);
         reset();
       } catch {
         setFailed(true);
@@ -155,6 +173,52 @@ export function Composer({ user }: { user: User }) {
           </ul>
         )}
 
+        {musicOpen && (
+          <div className="flex flex-col gap-2">
+            <label htmlFor={musicId} className="nb-caption flex items-center gap-1.5 font-bold">
+              <MusicIcon className="size-3.5" /> Music link
+            </label>
+            <div className="nb-input flex items-center gap-2 py-1 pl-3.5 pr-1">
+              <input
+                id={musicId}
+                type="url"
+                inputMode="url"
+                autoFocus
+                value={musicUrl}
+                onChange={(e) => setMusicUrl(e.target.value)}
+                placeholder="https://open.spotify.com/track/…"
+                aria-invalid={musicInvalid}
+                aria-describedby={`${musicId}-hint`}
+                className="h-9 min-w-0 flex-1 bg-transparent text-sm placeholder:text-muted focus:outline-none focus-visible:outline-none"
+              />
+              <button
+                type="button"
+                onClick={removeMusic}
+                disabled={pending}
+                aria-label="Remove music"
+                className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-grey-50"
+              >
+                <CloseIcon className="size-4" />
+              </button>
+            </div>
+            <p id={`${musicId}-hint`} className="nb-caption" aria-live="polite">
+              {musicInvalid ? (
+                <span className="flex items-start gap-1.5 font-bold">
+                  <Asterisk className="mt-0.5 size-3 shrink-0" />
+                  Unsupported link: paste a Spotify, SoundCloud, YouTube or Apple Music link
+                </span>
+              ) : (
+                <span className="text-muted">Spotify · SoundCloud · YouTube (Music) · Apple Music</span>
+              )}
+            </p>
+            {musicEmbed && (
+              <div className="border-x-[length:var(--stroke)] border-ink" aria-label="Music preview" role="group">
+                <MusicSleeve url={music} meta={null} coverUrl={images[0]?.preview} compact />
+              </div>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2">
           <input
             ref={fileInput}
@@ -175,6 +239,16 @@ export function Composer({ user }: { user: User }) {
           >
             <ImageIcon />
             Add photos
+          </button>
+          <button
+            type="button"
+            onClick={() => setMusicOpen(true)}
+            disabled={pending || musicOpen}
+            aria-expanded={musicOpen}
+            className="nb-btn px-4 py-1.5 text-xs"
+          >
+            <MusicIcon />
+            Add music
           </button>
           <span className="nb-caption text-muted">
             {images.length}/{MAX_IMAGES} · JPEG PNG GIF WEBP · 5 MB
@@ -199,7 +273,7 @@ export function Composer({ user }: { user: User }) {
           <button type="button" onClick={reset} disabled={pending} className="nb-btn px-4 py-1.5 text-xs">
             Cancel
           </button>
-          <button type="submit" disabled={!caption.trim() || pending} className="nb-btn nb-btn-primary px-5 py-1.5 text-xs">
+          <button type="submit" disabled={!canPost} className="nb-btn nb-btn-primary px-5 py-1.5 text-xs">
             {pending ? (
               <>
                 <Asterisk className="nb-spin size-3.5" />
