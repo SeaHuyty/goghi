@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { AudioProvider } from "@/components/audio/AudioProvider";
 import { Composer } from "@/components/feed/Composer";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedSkeleton";
@@ -19,7 +20,10 @@ async function FeedLoader() {
       <div id="compose" className="scroll-mt-28">
         <Composer user={me} />
       </div>
-      <Feed posts={posts} pageSize={FEED_PAGE_SIZE} viewerId={me.id} />
+      {/* one audio player for the feed: music posts autoplay their preview as they scroll into view */}
+      <AudioProvider>
+        <Feed posts={posts} pageSize={FEED_PAGE_SIZE} viewerId={me.id} />
+      </AudioProvider>
     </div>
   );
 }

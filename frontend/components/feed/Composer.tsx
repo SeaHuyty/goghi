@@ -8,7 +8,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { CloseIcon, ImageIcon, MusicIcon } from "@/components/ui/Icons";
 import { TitleBar } from "@/components/ui/Window";
 import { Asterisk } from "@/components/ui/shapes";
-import { MusicSleeve } from "./MusicSleeve";
+import { ComposerSong } from "./ComposerSong";
 
 const MAX_IMAGES = 10;
 // Keep in sync with MaxUploadSize and the allowed types in post-service.
@@ -212,9 +212,7 @@ export function Composer({ user }: { user: User }) {
               )}
             </p>
             {musicEmbed && (
-              <div className="border-x-[length:var(--stroke)] border-ink" aria-label="Music preview" role="group">
-                <MusicSleeve url={music} meta={null} coverUrl={images[0]?.preview} compact />
-              </div>
+              <ComposerSong url={music} embed={musicEmbed} photo={images[0]?.preview} />
             )}
           </div>
         )}

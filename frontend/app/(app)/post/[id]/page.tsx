@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { notFound, redirect } from "next/navigation";
+import { AudioProvider } from "@/components/audio/AudioProvider";
 import { CommentsSection } from "@/components/feed/CommentsSection";
 import { PostCard } from "@/components/feed/PostCard";
 import { isPlainRepost } from "@/components/feed/post-kind";
@@ -27,7 +28,9 @@ async function PostLoader({ params }: { params: PageProps<"/post/[id]">["params"
 
   return (
     <div className="flex flex-col gap-6">
-      <PostCard post={post} viewerId={me} detail />
+      <AudioProvider>
+        <PostCard post={post} viewerId={me} detail />
+      </AudioProvider>
       <Window id="comments" title={`comments · ${post.comment_count}`} code={post.id} className="scroll-mt-28">
         <h2 className="sr-only">Comments</h2>
         <CommentsSection postId={postId} comments={comments} />
