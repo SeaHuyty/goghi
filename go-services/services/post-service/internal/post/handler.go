@@ -21,6 +21,7 @@ func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("DELETE /post/{id}", h.Delete)
 	mux.HandleFunc("GET /posts", h.List)
 	mux.HandleFunc("GET /posts/{id}", h.ListByUser) // posts by user id
+	mux.HandleFunc("DELETE /post/{id}/repost", h.UndoRepost)
 }
 
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
@@ -37,7 +38,7 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
-	p, err := h.svc.Get(r.Context(), r.PathValue("id"))
+	p, err := h.svc.Get(r.Context(), r.PathValue("id"), r.URL.Query().Get("viewer"))
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -50,7 +51,7 @@ func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	posts, err := h.svc.List(r.Context(), page)
+	posts, err := h.svc.List(r.Context(), r.URL.Query().Get("viewer"), page)
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -63,7 +64,7 @@ func (h *Handler) ListByUser(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	posts, err := h.svc.ListByUser(r.Context(), r.PathValue("id"), page)
+	posts, err := h.svc.ListByUser(r.Context(), r.PathValue("id"), r.URL.Query().Get("viewer"), page)
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
@@ -73,6 +74,19 @@ func (h *Handler) ListByUser(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) Delete(w http.ResponseWriter, r *http.Request) {
 	if err := h.svc.Delete(r.Context(), r.PathValue("id")); err != nil {
+		common.WriteServiceError(w, err)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// UndoRepost handles DELETE /post/{id}/repost with body {user_id}.
+func (h *Handler) UndoRepost(w http.ResponseWriter, r *http.Request) {
+	var in UndoRepostInput
+	if !common.Decode(w, r, &in) {
+		return
+	}
+	if err := h.svc.UndoRepost(r.Context(), r.PathValue("id"), in); err != nil {
 		common.WriteServiceError(w, err)
 		return
 	}

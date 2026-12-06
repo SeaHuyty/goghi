@@ -16,6 +16,7 @@ import (
 var (
 	ErrNotFound     = errors.New("not found")
 	ErrInvalidInput = errors.New("invalid input")
+	ErrConflict     = errors.New("already exists")
 )
 
 var uuidRe = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
@@ -86,6 +87,8 @@ func WriteServiceError(w http.ResponseWriter, err error) {
 		jsonutil.WriteError(w, http.StatusBadRequest, err.Error())
 	case errors.Is(err, ErrNotFound):
 		jsonutil.WriteError(w, http.StatusNotFound, err.Error())
+	case errors.Is(err, ErrConflict):
+		jsonutil.WriteError(w, http.StatusConflict, err.Error())
 	default:
 		jsonutil.WriteError(w, http.StatusInternalServerError, "internal server error")
 	}

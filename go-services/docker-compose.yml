@@ -44,6 +44,12 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/health || exit 1"]
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${POST_DB_PASSWORD:?copy .env.example to .env}@postgres-post-service:5432/post_service_db?sslmode=disable
+      # Uploaded photos are stored here (a named volume, so they survive container rebuilds)
+      # and served back as PUBLIC_BASE_URL/uploads/<file>; the browser loads them from this URL.
+      UPLOAD_DIR: /root/uploads
+      PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8081}
+    volumes:
+      - uploads_post-service:/root/uploads
     depends_on:
       postgres-post-service:
         condition: service_healthy
@@ -119,7 +125,8 @@ services:
       POST_SERVICE_URL: http://post-service:8081
       USER_SERVICE_URL: http://user-service:8082
       MESSAGE_SERVICE_URL: http://message-service:8083
-      CURRENT_USER_ID: ${CURRENT_USER_ID:?copy .env.example to .env}
+      # Signs the login session cookie (at least 32 characters).
+      SESSION_SECRET: ${SESSION_SECRET:?copy .env.example to .env}
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
       interval: 15s

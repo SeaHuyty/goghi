@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"net/url"
 	"strings"
 
 	"github.com/SeaHuyty/goghi/services/post-service/internal/common"
@@ -22,7 +23,7 @@ func NewService(db *sql.DB) *Service {
 	return &Service{db: db}
 }
 
-const selectComment = `SELECT c.id, c.post_id, c.user_id, c.content, c.parent_id,
+const selectComment = `SELECT c.id, c.post_id, c.user_id, c.content, c.image_url, c.parent_id,
 	(SELECT COUNT(*) FROM comments r WHERE r.parent_id = c.id), c.created_at
 FROM comments c`
 
@@ -31,7 +32,7 @@ func scanComments(rows *sql.Rows) ([]*Comment, error) {
 	comments := []*Comment{}
 	for rows.Next() {
 		var c Comment
-		if err := rows.Scan(&c.ID, &c.PostID, &c.UserID, &c.Content, &c.ParentID, &c.ReplyCount, &c.CreatedAt); err != nil {
+		if err := rows.Scan(&c.ID, &c.PostID, &c.UserID, &c.Content, &c.ImageURL, &c.ParentID, &c.ReplyCount, &c.CreatedAt); err != nil {
 			return nil, err
 		}
 		comments = append(comments, &c)
@@ -43,8 +44,9 @@ func (s *Service) Add(ctx context.Context, postID string, in Input) (*Comment, e
 	in.UserID = strings.TrimSpace(in.UserID)
 	in.Content = strings.TrimSpace(in.Content)
 	in.ParentID = strings.TrimSpace(in.ParentID)
-	if !common.ValidUUID(in.UserID) || in.Content == "" || len(in.Content) > maxContent {
-		return nil, common.ErrInvalidInput
+	in.ImageURL = strings.TrimSpace(in.ImageURL)
+	if err := validate(in); err != nil {
+		return nil, err
 	}
 	if !common.ValidUUID(postID) {
 		return nil, common.ErrNotFound
@@ -71,10 +73,10 @@ func (s *Service) Add(ctx context.Context, postID string, in Input) (*Comment, e
 
 	var c Comment
 	err := s.db.QueryRowContext(ctx,
-		`INSERT INTO comments (post_id, user_id, content, parent_id) VALUES ($1, $2, $3, $4)
-		 RETURNING id, post_id, user_id, content, parent_id, created_at`,
-		postID, in.UserID, in.Content, parentID,
-	).Scan(&c.ID, &c.PostID, &c.UserID, &c.Content, &c.ParentID, &c.CreatedAt)
+		`INSERT INTO comments (post_id, user_id, content, image_url, parent_id) VALUES ($1, $2, $3, NULLIF($4, ''), $5)
+		 RETURNING id, post_id, user_id, content, image_url, parent_id, created_at`,
+		postID, in.UserID, in.Content, in.ImageURL, parentID,
+	).Scan(&c.ID, &c.PostID, &c.UserID, &c.Content, &c.ImageURL, &c.ParentID, &c.CreatedAt)
 	if err != nil {
 		if common.IsFKViolation(err) {
 			return nil, common.ErrNotFound
@@ -114,4 +116,22 @@ func (s *Service) ListReplies(ctx context.Context, commentID string, page int) (
 
 func (s *Service) Delete(ctx context.Context, id string) error {
 	return common.DeleteByID(ctx, s.db, `DELETE FROM comments WHERE id = $1`, id)
+}
+
+// validate checks a new comment: a valid author, and text and/or one http(s) image
+// (an /uploads URL), with the text within the limit.
+func validate(in Input) error {
+	if !common.ValidUUID(in.UserID) || len(in.Content) > maxContent {
+		return common.ErrInvalidInput
+	}
+	if in.Content == "" && in.ImageURL == "" {
+		return common.ErrInvalidInput
+	}
+	if in.ImageURL != "" {
+		u, err := url.ParseRequestURI(in.ImageURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || len(in.ImageURL) > 500 {
+			return common.ErrInvalidInput
+		}
+	}
+	return nil
 }

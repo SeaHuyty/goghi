@@ -62,9 +62,16 @@ func (s *Service) Get(ctx context.Context, id string) (*User, error) {
 }
 
 func (s *Service) Update(ctx context.Context, id string, in UserInput) (*User, error) {
+	// Store a bcrypt hash, never the plain password; an empty password keeps the current one.
+	hash, err := hashIfSet(in.Password)
+	if err != nil {
+		return nil, err
+	}
+	in.Password = hash
+
 	var u User
-	err := s.db.QueryRowContext(ctx,
-		`UPDATE users SET name = $1, bio = $2, image_url = NULLIF($3, ''), email = $4, password = $5, updated_at = CURRENT_TIMESTAMP
+	err = s.db.QueryRowContext(ctx,
+		`UPDATE users SET name = $1, bio = $2, image_url = NULLIF($3, ''), email = $4, password = COALESCE(NULLIF($5, ''), password), updated_at = CURRENT_TIMESTAMP
 		 WHERE id = $6
 		 RETURNING id, name, COALESCE(bio, ''), COALESCE(image_url, ''), email, created_at, updated_at`,
 		in.Name, in.Bio, in.ImageURL, in.Email, in.Password, id,

@@ -18,6 +18,7 @@ func NewHandler(svc *Service) *Handler {
 
 func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("POST /users", h.Create)
+	mux.HandleFunc("POST /auth/login", h.Login)
 	mux.HandleFunc("GET /users/{id}", h.Get)
 	mux.HandleFunc("PUT /users/{id}", h.Update)
 	mux.HandleFunc("DELETE /users/{id}", h.Delete)
