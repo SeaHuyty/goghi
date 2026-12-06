@@ -1,0 +1,26 @@
+/* Landing-only keyframes (the global theme lives in app/globals.css). */
+
+/* Endless ticker: the track holds two identical copies, so sliding by -50% loops seamlessly. */
+@keyframes lp-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.lp-marquee {
+  animation: lp-marquee var(--lp-speed, 40s) linear infinite;
+}
+.lp-marquee-reverse {
+  animation-direction: reverse;
+}
+.lp-tape:hover .lp-marquee {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-marquee {
+    animation: none;
+  }
+}

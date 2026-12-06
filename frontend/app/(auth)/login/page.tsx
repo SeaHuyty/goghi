@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import { LoginForm } from "./LoginForm";
+
+export const metadata: Metadata = { title: "Log in · Goghi" };
 
 // Reading ?next= is request data, so it stays inside Suspense; the form itself prerenders.
 async function LoginWithNext({ searchParams }: { searchParams: PageProps<"/login">["searchParams"] }) {
@@ -9,10 +12,8 @@ async function LoginWithNext({ searchParams }: { searchParams: PageProps<"/login
 
 export default function LoginPage(props: PageProps<"/login">) {
   return (
-    <main id="main" className="flex flex-1 items-center justify-center p-6">
-      <Suspense fallback={<LoginForm />}>
-        <LoginWithNext searchParams={props.searchParams} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<LoginForm />}>
+      <LoginWithNext searchParams={props.searchParams} />
+    </Suspense>
   );
 }
