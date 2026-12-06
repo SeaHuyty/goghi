@@ -72,6 +72,17 @@ jobs:
                      http://localhost:8083/health http://localhost:3000/; do
             echo "GET $url"; curl -fsS -o /dev/null "$url"
           done
+      - name: Check login
+        run: |
+          curl -fsS -o /dev/null http://localhost:3000/login
+          # Seeded demo account: right password logs in, wrong password is refused.
+          curl -fsS -o /dev/null -X POST http://localhost:8082/auth/login \
+            -d '{"email":"dara@goghi.dev","password":"password123"}'
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST http://localhost:8082/auth/login \
+            -d '{"email":"dara@goghi.dev","password":"wrong"}')
+          test "$code" = 401
+          # The app pages need a session: a guest is redirected to the login page.
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:3000/feed)" = 307
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color

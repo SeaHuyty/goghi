@@ -29,7 +29,7 @@ Do [databases.md](databases.md) first: you need the 3 `DATABASE_URL`s.
 1. Sign up at <https://app.koyeb.com>. **Koyeb requires a credit card** (it places a $29 pre-authorization hold and cancels it right away). When asked for a plan pick **Starter** (pay-per-use, $0 if you only use the free instance), **not Pro** ($29/month). Only **one Free instance per organization**: don't create a second service.
 2. **Create Web Service → Docker**. Image: `docker.io/<user>/goghi-post-service:latest`.
 3. **Instance**: **Free**. **Region**: **Frankfurt** or **Washington, D.C.** (only these two for Free; use the one next to the Supabase DB).
-4. **Environment variables**: `DATABASE_URL` = the Supabase session-pooler URL.
+4. **Environment variables**: `DATABASE_URL` = the Supabase session-pooler URL, and `PUBLIC_BASE_URL` = the service's public `https://<name>.koyeb.app` URL (no trailing slash; set it after the first deploy, then redeploy). Uploaded photos are served from `PUBLIC_BASE_URL/uploads/...`. They live on the instance's disk, so **a redeploy deletes uploaded photos** (fine for a demo; a real app would use object storage).
 5. **Exposed ports**: change the default `8000` to **`8081`**, protocol HTTP, path `/`. (Health checks: the default TCP check on 8081 is fine; optionally switch to HTTP `GET /health`.)
 6. **App name** `goghi`, **Service name** `post-service` → the CLI name is `goghi/post-service` (CI default). If you choose other names, set the repo variable `KOYEB_SERVICE` to `<app>/<service>`.
 7. **Deploy**. When healthy, copy the public `*.koyeb.app` URL from the service page and check `/health`.
@@ -56,7 +56,8 @@ Railway's Free plan **can** run a public Docker Hub image (private registries ne
    - `USER_SERVICE_URL` = Render URL
    - `POST_SERVICE_URL` = Koyeb URL
    - `MESSAGE_SERVICE_URL` = Railway URL
-   - `CURRENT_USER_ID` = `8d41b6f0-2c97-4a3e-b5d8-0e6f93a1c702`
+   - `SESSION_SECRET` = a new random value of 32+ characters (`openssl rand -base64 32`). It signs the login cookie: keep it secret, never commit it, and use a different value from your local `.env`. Changing it logs everyone out.
+   - (`CURRENT_USER_ID` is no longer used: people sign up and log in. Demo account: `dara@goghi.dev` / `password123`.)
 4. **Deploy**. Vercel then redeploys by itself on every push (production on `main`, previews on other branches).
 5. Env var changes apply **only to new deployments**: after editing one, **Deployments → ⋯ → Redeploy**.
 6. Optional: **Settings → Functions → Function Regions**: the default is Washington, D.C. (`iad1`); Hobby allows one region. The frontend calls the services from the server, so pick the region closest to most of them (e.g. `sin1` Singapore if Render/Railway are in Asia).
