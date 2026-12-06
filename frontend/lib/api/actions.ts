@@ -5,7 +5,8 @@ import type { CommentWithAuthor, FeedPost, Message } from "../types";
 import { getFeed, getReplies } from "./feed";
 import { follow } from "./follows";
 import { openConversation, postMessage } from "./messages";
-import { createComment, likePost, unlikePost, createPost, uploadFile } from "./posts";
+import { parseMusicUrl } from "../music";
+import { createComment, createPost, deletePost, deleteRepost, getPost, likePost, unlikePost, uploadFile } from "./posts";
 import { getCurrentUser, getCurrentUserId } from "./session";
 import { getUser, toAuthor } from "./users";
 import { ApiError } from "./http";
@@ -30,10 +31,59 @@ export async function uploadImage(formData: FormData): Promise<string> {
   return uploadFile(file);
 }
 
-export async function addPost(caption: string, image_urls: string[]) {
-  await createPost(await getCurrentUserId(), caption.trim(), image_urls);
-  revalidatePath("/")
+function revalidatePosts() {
+  revalidatePath("/feed");
   revalidatePath("/profile");
+}
+
+export async function addPost(caption: string, image_urls: string[], musicUrl?: string) {
+  const music = musicUrl?.trim() || undefined;
+  if (music && !parseMusicUrl(music)) throw new Error("Unsupported music link.");
+  await createPost(await getCurrentUserId(), { caption: caption.trim(), imageUrls: image_urls, musicUrl: music });
+  revalidatePosts();
+}
+
+/**
+ * Plain repost. Resolves to true when the post is now reposted by the user
+ * (also when it already was: post-service answers 409).
+ */
+export async function repost(postId: string): Promise<true> {
+  try {
+    await createPost(await getCurrentUserId(), { repostOf: postId });
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 409)) throw e;
+  }
+  revalidatePosts();
+  return true;
+}
+
+/** Undo the user's plain repost; a repost that is already gone counts as undone. */
+export async function undoRepost(postId: string) {
+  try {
+    await deleteRepost(postId, await getCurrentUserId());
+  } catch (e) {
+    if (!(e instanceof ApiError && e.status === 404)) throw e;
+  }
+  revalidatePosts();
+}
+
+/** Quote repost: the user's own words above the shared post. Returns the new post's id. */
+export async function quotePost(postId: string, caption: string): Promise<string> {
+  const text = caption.trim();
+  if (!text) throw new Error("Write something to quote this post.");
+  const post = await createPost(await getCurrentUserId(), { caption: text, repostOf: postId });
+  revalidatePosts();
+  return post.id;
+}
+
+/** Deletes one of the user's own posts. post-service has no auth, so ownership is checked here. */
+export async function removePost(postId: string) {
+  const [me, post] = await Promise.all([getCurrentUserId(), getPost(postId)]);
+  if (!post) return;
+  if (post.user_id !== me) throw new Error("You can only delete your own posts.");
+  await deletePost(postId);
+  revalidatePosts();
+  revalidatePath(`/post/${postId}`);
 }
 
 export async function startConversation(otherUserId: string): Promise<string> {
@@ -46,10 +96,15 @@ export async function sendMessage(conversationId: string, content: string): Prom
   return postMessage(conversationId, await getCurrentUserId(), content.trim());
 }
 
-export async function addComment(postId: string, content: string, parentId?: string): Promise<CommentWithAuthor> {
+export async function addComment(
+  postId: string,
+  content: string,
+  parentId?: string,
+  imageUrl?: string,
+): Promise<CommentWithAuthor> {
   const me = await getCurrentUser();
-  const comment = await createComment(postId, me.id, content.trim(), parentId);
-  revalidatePath("/");
+  const comment = await createComment(postId, me.id, content.trim(), parentId, imageUrl || undefined);
+  revalidatePath("/feed");
   revalidatePath(`/post/${postId}`);
   return { ...comment, author: toAuthor(me) };
 }

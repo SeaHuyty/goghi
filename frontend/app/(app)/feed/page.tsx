@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { Composer } from "@/components/feed/Composer";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedSkeleton";
+import { WelcomeToast } from "@/components/feed/WelcomeToast";
 import { Suggestions } from "@/components/layout/Suggestions";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { FEED_PAGE_SIZE, getFeed } from "@/lib/api/feed";
@@ -18,7 +19,7 @@ async function FeedLoader() {
       <div id="compose" className="scroll-mt-28">
         <Composer user={me} />
       </div>
-      <Feed posts={posts} pageSize={FEED_PAGE_SIZE} />
+      <Feed posts={posts} pageSize={FEED_PAGE_SIZE} viewerId={me.id} />
     </div>
   );
 }
@@ -45,6 +46,9 @@ export default function Home() {
           <SuggestionsLoader />
         </Suspense>
       </main>
+      <Suspense fallback={null}>
+        <WelcomeToast />
+      </Suspense>
     </>
   );
 }
