@@ -14,6 +14,8 @@ type Props = {
   post: FeedPostBase;
   /** On the post page the comment button jumps to the comments below instead of opening the page. */
   detail?: boolean;
+  /** In the feed: the comment button opens the card's inline comment panel. */
+  comments?: { open: boolean; onToggle: () => void; panelId: string; count: number };
 };
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString()} ${n === 1 ? one : many}`;
@@ -42,7 +44,7 @@ function Burst({ id }: { id: number }) {
   );
 }
 
-export function PostActions({ post, detail = false }: Props) {
+export function PostActions({ post, detail = false, comments }: Props) {
   const postId = post.id;
   const reduce = useReducedMotion();
   const [liked, setLikedState] = useState(post.liked_by_me);
@@ -133,7 +135,8 @@ export function PostActions({ post, detail = false }: Props) {
     }
   }
 
-  const commentLabel = plural(post.comment_count, "comment", "comments");
+  const commentCount = comments?.count ?? post.comment_count;
+  const commentLabel = plural(commentCount, "comment", "comments");
 
   return (
     <div className="flex flex-col gap-3">
@@ -163,12 +166,24 @@ export function PostActions({ post, detail = false }: Props) {
         {detail ? (
           <a href="#comments" aria-label={commentLabel} className="nb-btn px-3 py-1.5 text-xs">
             <CommentIcon className="size-[18px]" />
-            <span aria-hidden>{post.comment_count.toLocaleString()}</span>
+            <span aria-hidden>{commentCount.toLocaleString()}</span>
           </a>
+        ) : comments ? (
+          <button
+            type="button"
+            onClick={comments.onToggle}
+            aria-expanded={comments.open}
+            aria-controls={comments.panelId}
+            aria-label={`Comments, ${commentLabel}`}
+            className={`nb-btn px-3 py-1.5 text-xs ${comments.open ? "nb-btn-ink" : ""}`}
+          >
+            <CommentIcon className="size-[18px]" />
+            <span aria-hidden>{commentCount.toLocaleString()}</span>
+          </button>
         ) : (
           <Link href={`/post/${postId}#comments`} aria-label={commentLabel} className="nb-btn px-3 py-1.5 text-xs">
             <CommentIcon className="size-[18px]" />
-            <span aria-hidden>{post.comment_count.toLocaleString()}</span>
+            <span aria-hidden>{commentCount.toLocaleString()}</span>
           </Link>
         )}
 

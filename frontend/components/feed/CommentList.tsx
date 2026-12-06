@@ -13,13 +13,17 @@ export function CommentList({
   threads,
   onToggleReplies,
   onReply,
+  compactEmpty = false,
 }: {
   comments: CommentWithAuthor[];
+  /** A one-line empty state (the feed card's inline panel). */
+  compactEmpty?: boolean;
   threads: ThreadState;
   onToggleReplies: (commentId: string) => void;
   onReply: (parentId: string, to: CommentWithAuthor) => void;
 }) {
   if (comments.length === 0) {
+    if (compactEmpty) return <p className="text-sm text-muted">No comments yet. Be the first to say something.</p>;
     return (
       <EmptyState doodle="reading" title="No comments yet" compact>
         Be the first to say something.

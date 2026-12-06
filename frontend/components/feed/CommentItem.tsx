@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import type { CommentWithAuthor } from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
@@ -30,11 +31,18 @@ export function CommentItem({
 
   return (
     <div className="flex items-start gap-3">
-      <Avatar author={comment.author} size="sm" />
+      <Link href={`/profile/${comment.author.id}`} aria-hidden tabIndex={-1} className="shrink-0">
+        <Avatar author={comment.author} size="sm" />
+      </Link>
       <div className="min-w-0 flex-1">
         <div className="border-2 border-ink bg-card px-3.5 py-2.5 shadow-brut-sm">
           <div className="flex items-baseline gap-2 leading-tight">
-            <p className="truncate text-sm font-bold">{comment.author.name}</p>
+            <Link
+              href={`/profile/${comment.author.id}`}
+              className="truncate text-sm font-bold underline-offset-2 hover:underline"
+            >
+              {comment.author.name}
+            </Link>
             <TimeAgo iso={comment.created_at} className="shrink-0 text-xs text-muted" />
           </div>
           {comment.content && (

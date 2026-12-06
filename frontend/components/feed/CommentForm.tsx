@@ -17,8 +17,11 @@ export function CommentForm({
   replyTo,
   onCancelReply,
   onPosted,
+  autoFocus = false,
 }: {
   postId: string;
+  /** Focus the input on mount (the inline panel opened by a click). */
+  autoFocus?: boolean;
   replyTo?: ReplyTarget | null;
   onCancelReply?: () => void;
   onPosted?: (comment: CommentWithAuthor) => void;
@@ -120,7 +123,7 @@ export function CommentForm({
           placeholder={replyTo ? `Reply to ${replyTo.name}…` : "Write a comment…"}
           aria-label={replyTo ? `Reply to ${replyTo.name}` : "Write a comment"}
           maxLength={2000}
-          autoFocus={!!replyTo}
+          autoFocus={autoFocus || !!replyTo}
           onFocus={(e) => {
             // Put the cursor after the "@name " prefill.
             const end = e.currentTarget.value.length;

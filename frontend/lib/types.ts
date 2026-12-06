@@ -89,11 +89,25 @@ export type Conversation = {
 
 export type Author = Pick<User, "id" | "name" | "image_url">;
 
-/** Title, cover and artist of a music link, from the provider's oEmbed endpoint. */
+/**
+ * Title, cover and artist of a music link (provider oEmbed + Apple's iTunes Search API),
+ * plus a 30-second preview to play in our own player when iTunes has the song.
+ */
 export type MusicMeta = {
   title: string;
+  /** Best cover we have (iTunes artwork, else the provider's thumbnail). */
   thumbnail_url: string | null;
   author_name: string | null;
+  /** Artist name, when known. */
+  artist?: string | null;
+  /** iTunes album art upscaled to 600×600. */
+  artwork_url?: string | null;
+  /** 30-second preview (audio-ssl.itunes.apple.com …m4a); null when iTunes doesn't have the song. */
+  preview_url?: string | null;
+  /** Where the link points (spotify, youtube, …). */
+  provider?: "spotify" | "soundcloud" | "youtube" | "apple";
+  /** The post's original music link. */
+  source_url?: string;
 };
 
 /** A post joined with its author (post-service only returns user_id) and the viewer's flags. */

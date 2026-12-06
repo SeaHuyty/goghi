@@ -1,0 +1,107 @@
+/* Music player bits. Monochrome; animations stop with reduced motion (audio doesn't). */
+
+/* Song line marquee: two copies slide left in a loop when the text doesn't fit. */
+.audio-marquee-track {
+  display: inline-flex;
+}
+.audio-marquee-item {
+  flex: none;
+}
+.audio-marquee.is-overflowing {
+  mask-image: linear-gradient(90deg, transparent 0, #000 6px, #000 calc(100% - 18px), transparent);
+}
+.audio-marquee.is-overflowing .audio-marquee-item {
+  padding-right: 2.5rem;
+}
+.audio-marquee.is-overflowing .audio-marquee-track {
+  animation: audio-marquee 11s linear infinite;
+}
+@keyframes audio-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Vertical volume slider (a real <input type="range">), brutalist: ink track, square thumb. */
+.audio-volume {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  appearance: none;
+  -webkit-appearance: none;
+  width: 18px;
+  height: 84px;
+  background: transparent;
+  cursor: pointer;
+}
+.audio-volume::-webkit-slider-runnable-track {
+  width: 4px;
+  background: linear-gradient(to top, var(--ink) var(--fill, 80%), var(--grey-300) var(--fill, 80%));
+}
+.audio-volume::-moz-range-track {
+  width: 4px;
+  background: var(--grey-300);
+}
+.audio-volume::-moz-range-progress {
+  width: 4px;
+  background: var(--ink);
+}
+.audio-volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-left: -5px;
+  background: var(--white);
+  border: 2px solid var(--ink);
+}
+.audio-volume::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 0;
+  background: var(--white);
+  border: 2px solid var(--ink);
+}
+.audio-volume:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 3px;
+}
+
+/* Spinning record while the preview plays. */
+.audio-spin {
+  animation: audio-spin 3.2s linear infinite;
+  animation-play-state: paused;
+}
+.audio-spin.is-playing {
+  animation-play-state: running;
+}
+@keyframes audio-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .audio-marquee.is-overflowing {
+    mask-image: none;
+  }
+  .audio-marquee.is-overflowing .audio-marquee-track {
+    animation: none;
+  }
+  .audio-marquee .audio-marquee-copy {
+    display: none;
+  }
+  .audio-marquee.is-overflowing .audio-marquee-item {
+    padding-right: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .audio-marquee-track {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .audio-spin {
+    animation: none;
+  }
+}

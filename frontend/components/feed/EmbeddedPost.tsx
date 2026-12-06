@@ -15,23 +15,34 @@ export function EmbeddedPost({ post, missing = false }: { post: FeedPostBase | n
   }
 
   const cover = post.images[0];
+  const song = post.music ? [post.music.artist, post.music.title].filter(Boolean).join(" · ") : "Music";
   return (
-    <Link
-      href={`/post/${post.id}`}
-      aria-label={`Quoted post by ${post.author.name}: ${post.caption || "open post"}`}
-      className="mx-5 mb-5 flex gap-3 border-[length:var(--stroke)] border-ink bg-grey-50 p-3 transition-[transform,box-shadow] hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-[var(--shadow-sm)] motion-reduce:transition-none"
-    >
+    // The whole box opens the quoted post (stretched link); the author's name and avatar sit above it and open their profile.
+    <div className="group/embed relative mx-5 mb-5 flex gap-3 border-[length:var(--stroke)] border-ink bg-grey-50 p-3 transition-[transform,box-shadow] has-[a.embed-main:hover]:-translate-x-0.5 has-[a.embed-main:hover]:-translate-y-0.5 has-[a.embed-main:hover]:shadow-[var(--shadow-sm)] motion-reduce:transition-none">
       <span className="min-w-0 flex-1">
         <span className="flex items-center gap-2">
-          <Avatar author={post.author} size="sm" />
+          <Link href={`/profile/${post.author.id}`} aria-hidden tabIndex={-1} className="relative z-10 shrink-0">
+            <Avatar author={post.author} size="sm" />
+          </Link>
           <span className="min-w-0 leading-tight">
-            <span className="block truncate text-sm font-bold">{post.author.name}</span>
+            <Link
+              href={`/profile/${post.author.id}`}
+              className="relative z-10 block truncate text-sm font-bold underline-offset-2 hover:underline"
+            >
+              {post.author.name}
+            </Link>
             <TimeAgo iso={post.created_at} className="text-xs text-muted" />
           </span>
         </span>
-        {post.caption && (
-          <span className="mt-2 line-clamp-3 whitespace-pre-line break-words text-sm leading-relaxed">{post.caption}</span>
-        )}
+        <Link
+          href={`/post/${post.id}`}
+          aria-label={`Quoted post by ${post.author.name}: ${post.caption || "open post"}`}
+          className="embed-main block after:absolute after:inset-0 after:content-['']"
+        >
+          {post.caption && (
+            <span className="mt-2 line-clamp-3 whitespace-pre-line break-words text-sm leading-relaxed">{post.caption}</span>
+          )}
+        </Link>
         <span className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
           {post.images.length > 1 && (
             <span className="nb-tag gap-1">
@@ -39,8 +50,8 @@ export function EmbeddedPost({ post, missing = false }: { post: FeedPostBase | n
             </span>
           )}
           {post.music_url && (
-            <span className="nb-tag gap-1">
-              <MusicIcon className="size-3" /> {post.music?.title ?? "Music"}
+            <span className="nb-tag max-w-full gap-1">
+              <MusicIcon className="size-3 shrink-0" /> <span className="truncate">{song}</span>
             </span>
           )}
           {post.repost_of && post.caption && (
@@ -50,16 +61,16 @@ export function EmbeddedPost({ post, missing = false }: { post: FeedPostBase | n
           )}
         </span>
       </span>
-      {cover && (
-        // eslint-disable-next-line @next/next/no-img-element -- remote user-supplied URLs
+      {(cover || post.music?.artwork_url) && (
+        // eslint-disable-next-line @next/next/no-img-element -- remote user-supplied URLs / album art
         <img
-          src={cover.url}
+          src={cover?.url ?? post.music!.artwork_url!}
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
           className="size-20 shrink-0 border-2 border-ink object-cover sm:size-24"
         />
       )}
-    </Link>
+    </div>
   );
 }
