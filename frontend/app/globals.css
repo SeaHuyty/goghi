@@ -320,15 +320,6 @@ body {
   }
 }
 
-/* ---------- bridge for the composer (owned by another branch, not restyled here) ----------
-   Gives its "soft" utility combination the brutal look so nothing looks out of place. */
-.ring-1.ring-border {
-  --tw-ring-shadow: 0 0 0 var(--stroke) var(--ink);
-}
-.rounded-\[28px\] {
-  border-radius: var(--radius);
-}
-
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
