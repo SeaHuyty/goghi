@@ -38,14 +38,16 @@ post-service and user-service publish events to NATS JetStream after a successfu
 
 ```bash
 cd go-services
-cp .env.example .env          # set your own passwords and secrets; .env is never committed
-docker compose up --build     # first run creates the databases and seeds mock data
+cp .env.example .env
+docker compose up --build
 ```
 
 Then open http://localhost:3000 and sign in as `dara@goghi.dev` / `password123`, or create an account.
 
-- The databases are reachable only inside the Docker network. To open a shell:
-  `docker compose exec postgres-user-service psql -U postgres -d user_service_db`
+- user-service and message-service use cloud Postgres; apply their schema once with
+  `scripts/migrate.sh user` / `scripts/migrate.sh message` (see [docs/deploy/databases.md](docs/deploy/databases.md)).
+- The other databases are reachable only inside the Docker network. To open a shell:
+  `docker compose exec postgres-post-service psql -U postgres -d post_service_db`
 - To reset all data: `docker compose down -v`
 - To run the published images instead of building, set `DOCKERHUB_USERNAME` and `TAG` in `.env`, then `docker compose pull && docker compose up`
 
