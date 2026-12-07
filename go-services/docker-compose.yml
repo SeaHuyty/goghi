@@ -58,6 +58,8 @@ services:
       # Uploaded photos are stored here (a named volume, so they survive container rebuilds)
       # and served back as PUBLIC_BASE_URL/uploads/<file>; the browser loads them from this URL.
       UPLOAD_DIR: /root/uploads
+      # Seed photos baked into the image; served at /uploads/<file> when not in UPLOAD_DIR.
+      SEED_UPLOAD_DIR: /root/seed-images
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8081}
     volumes:
       - uploads_post-service:/root/uploads
@@ -194,6 +196,37 @@ services:
       nats:
         condition: service_healthy
 
+  postgres-search-service:
+    <<: *postgres
+    image: pgvector/pgvector:pg16
+    container_name: postgres-search-service
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${SEARCH_DB_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: search_service_db
+    volumes:
+      # 00001 creates the table, 00002 loads the committed seed image embeddings.
+      - ../search-service/migrations:/docker-entrypoint-initdb.d:ro
+      - pgdata_search-service:/var/lib/postgresql/data
+
+  search-service:
+    restart: unless-stopped
+    image: ${DOCKERHUB_USERNAME:-goghi}/goghi-search-service:${TAG:-latest}
+    build:
+      context: ../search-service
+    ports:
+      - "8086:8086"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health', timeout=2)"]
+      start_period: 60s
+    environment:
+      <<: *auth-env
+      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${SEARCH_DB_PASSWORD:?copy .env.example to .env}@postgres-search-service:5432/search_service_db?sslmode=disable
+    depends_on:
+      postgres-search-service:
+        condition: service_healthy
+
   frontend:
     image: ${DOCKERHUB_USERNAME:-goghi}/goghi-frontend:${TAG:-latest}
     build:
@@ -207,6 +240,7 @@ services:
       MESSAGE_SERVICE_URL: http://message-service:8083
       AUTH_SERVICE_URL: http://auth-service:8084
       NOTIFICATION_SERVICE_URL: http://notification-service:8085
+      SEARCH_SERVICE_URL: http://search-service:8086
       COOKIE_SECURE: "false"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
@@ -270,6 +304,7 @@ volumes:
   pgdata_message-service:
   pgdata_auth-service:
   pgdata_notification-service:
+  pgdata_search-service:
   nats-data:
   prometheus-data:
   grafana-data:

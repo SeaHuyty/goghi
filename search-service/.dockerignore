@@ -1,0 +1,7 @@
+.venv
+seed
+tests
+migrations
+**/__pycache__
+.pytest_cache
+.ruff_cache
