@@ -1,6 +1,7 @@
 package post
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -79,5 +80,36 @@ func TestRepostTarget(t *testing.T) {
 	}
 	if got := repostTarget("p1", "normal post", nil); got != "p1" {
 		t.Errorf("reposting a normal post should share it, got %s", got)
+	}
+}
+
+func TestParseIDs(t *testing.T) {
+	a, b := post, "B2E1D4C3-7F6A-4B8A-9D21-8E3FAC5B6B22"
+	ids, err := ParseIDs(" " + a + ",," + b + "," + a + " ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{a, strings.ToLower(b)}; strings.Join(ids, ",") != strings.Join(want, ",") {
+		t.Fatalf("got %v, want %v", ids, want)
+	}
+
+	many := strings.TrimSuffix(strings.Repeat(post+",", 3), ",")
+	if ids, err := ParseIDs(many); err != nil || len(ids) != 1 {
+		t.Fatalf("duplicates: got %v, %v", ids, err)
+	}
+
+	tooMany := make([]string, maxIDs+1)
+	for i := range tooMany {
+		tooMany[i] = fmt.Sprintf("00000000-0000-4000-8000-%012d", i)
+	}
+	for name, raw := range map[string]string{
+		"empty":    "",
+		"commas":   ",,",
+		"bad uuid": a + ",nope",
+		"too many": strings.Join(tooMany, ","),
+	} {
+		if _, err := ParseIDs(raw); err == nil {
+			t.Errorf("%s: want error", name)
+		}
 	}
 }

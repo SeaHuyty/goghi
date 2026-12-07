@@ -14,6 +14,7 @@ import (
 const (
 	pageSize   = 30
 	maxCaption = 5000
+	maxIDs     = 50
 )
 
 type Service struct {
@@ -223,6 +224,25 @@ func (s *Service) List(ctx context.Context, viewer string, page int) ([]*Post, e
 	return s.query(ctx, viewer, true,
 		postSelect+` ORDER BY p.created_at DESC LIMIT $2 OFFSET $3`,
 		pageSize, common.Offset(page, pageSize))
+}
+
+// ListByIDs returns the posts with the given ids in the same order. Missing ids are skipped.
+func (s *Service) ListByIDs(ctx context.Context, ids []string, viewer string) ([]*Post, error) {
+	found, err := s.query(ctx, viewer, true, postSelect+` WHERE p.id = ANY($2::uuid[])`, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]*Post, len(found))
+	for _, p := range found {
+		byID[p.ID] = p
+	}
+	posts := make([]*Post, 0, len(found))
+	for _, id := range ids {
+		if p, ok := byID[id]; ok {
+			posts = append(posts, p)
+		}
+	}
+	return posts, nil
 }
 
 func (s *Service) Delete(ctx context.Context, id, actorID string) error {

@@ -63,6 +63,7 @@ func main() {
 
 	uploader, err := image.NewUploader(
 		envOr("UPLOAD_DIR", "uploads"),
+		envOr("SEED_UPLOAD_DIR", "services/post-service/internal/seed-images"),
 		envOr("PUBLIC_BASE_URL", "http://localhost:8081"),
 	)
 	if err != nil {

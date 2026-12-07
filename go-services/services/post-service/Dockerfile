@@ -17,6 +17,7 @@ WORKDIR /root/
 RUN apk --no-cache add ca-certificates
 
 COPY --from=builder /app/post-service .
+COPY services/post-service/internal/seed-images ./seed-images
 
 EXPOSE 8081
 

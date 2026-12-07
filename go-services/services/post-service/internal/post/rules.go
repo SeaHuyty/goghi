@@ -1,6 +1,8 @@
 package post
 
 import (
+	"errors"
+	"fmt"
 	"net/url"
 	"strings"
 
@@ -67,4 +69,28 @@ func repostTarget(id, caption string, repostOf *string) string {
 		return *repostOf
 	}
 	return id
+}
+
+// ParseIDs splits ?ids=a,b,c into lowercase post ids, dropping duplicates and keeping the order.
+func ParseIDs(raw string) ([]string, error) {
+	ids := []string{}
+	seen := map[string]bool{}
+	for _, part := range strings.Split(raw, ",") {
+		id := strings.ToLower(strings.TrimSpace(part))
+		if id == "" || seen[id] {
+			continue
+		}
+		if !common.ValidUUID(id) {
+			return nil, errors.New("invalid ids parameter")
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	if len(ids) == 0 {
+		return nil, errors.New("ids is required")
+	}
+	if len(ids) > maxIDs {
+		return nil, fmt.Errorf("at most %d ids", maxIDs)
+	}
+	return ids, nil
 }

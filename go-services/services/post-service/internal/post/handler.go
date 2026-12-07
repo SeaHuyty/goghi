@@ -57,11 +57,30 @@ func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) List(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Query().Has("ids") {
+		h.ListByIDs(w, r)
+		return
+	}
 	page, ok := common.PageParam(w, r)
 	if !ok {
 		return
 	}
 	posts, err := h.svc.List(r.Context(), auth.UserID(r.Context()), page)
+	if err != nil {
+		common.WriteServiceError(w, err)
+		return
+	}
+	jsonutil.WriteJSON(w, http.StatusOK, posts)
+}
+
+// ListByIDs handles GET /posts?ids=a,b,c: the posts in the order given, skipping ids that no longer exist.
+func (h *Handler) ListByIDs(w http.ResponseWriter, r *http.Request) {
+	ids, err := ParseIDs(r.URL.Query().Get("ids"))
+	if err != nil {
+		jsonutil.WriteError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	posts, err := h.svc.ListByIDs(r.Context(), ids, auth.UserID(r.Context()))
 	if err != nil {
 		common.WriteServiceError(w, err)
 		return
