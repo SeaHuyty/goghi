@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BellIcon, HomeIcon, PlusIcon, SendIcon } from "@/components/ui/Icons";
+import { BellIcon, CompassIcon, HomeIcon, PlusIcon, SendIcon } from "@/components/ui/Icons";
 
 // Profile lives in the avatar menu (header, all screen sizes), so it is not repeated here.
 const links = [
   { href: "/feed", label: "Feed", Icon: HomeIcon },
+  { href: "/explore", label: "Explore", Icon: CompassIcon },
   { href: "/notifications", label: "Alerts", Icon: BellIcon },
   { href: "/messages", label: "Messages", Icon: SendIcon },
 ];
 
 // Phones: "New post" opens the composer on the feed.
-const tabs = [links[0], { href: "/feed#compose", label: "New post", Icon: PlusIcon }, links[1], links[2]];
+const tabs = [links[0], links[1], { href: "/feed#compose", label: "New post", Icon: PlusIcon }, links[2], links[3]];
 
 // A post page belongs to the feed, so "Feed" stays highlighted there.
 const isActive = (pathname: string | null, href: string) =>
@@ -64,7 +65,7 @@ export function MobileTabBar({ unread = 0 }: { unread?: number }) {
   return (
     <nav
       aria-label="Main"
-      className="nb-ink on-ink fixed inset-x-0 bottom-0 z-30 grid grid-cols-4 gap-2 border-t-[length:var(--stroke)] border-ink px-3 pt-2 sm:hidden"
+      className="nb-ink on-ink fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 gap-1.5 border-t-[length:var(--stroke)] border-ink px-3 pt-2 sm:hidden"
       style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
     >
       {tabs.map(({ href, label, Icon }) => {
