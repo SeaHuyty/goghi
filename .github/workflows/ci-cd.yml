@@ -61,7 +61,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Create .env from the example
-        run: cp .env.example .env
+        env:
+          USER_SERVICE_DATABASE: ${{ secrets.USER_SERVICE_DATABASE }}
+          MESSAGE_SERVICE_DATABASE: ${{ secrets.MESSAGE_SERVICE_DATABASE }}
+        run: |
+          : "${USER_SERVICE_DATABASE:?add the USER_SERVICE_DATABASE repository secret}"
+          : "${MESSAGE_SERVICE_DATABASE:?add the MESSAGE_SERVICE_DATABASE repository secret}"
+          grep -v '^\(USER\|MESSAGE\)_SERVICE_DATABASE=' .env.example > .env
+          printf 'USER_SERVICE_DATABASE=%s\nMESSAGE_SERVICE_DATABASE=%s\n' \
+            "$USER_SERVICE_DATABASE" "$MESSAGE_SERVICE_DATABASE" >> .env
       - name: Build and start the stack
         run: docker compose up -d --build --wait --wait-timeout 300
       - name: Check every service
