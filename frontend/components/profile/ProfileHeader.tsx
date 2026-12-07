@@ -2,19 +2,24 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { Profile } from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
-import { PlusIcon, SendIcon } from "@/components/ui/Icons";
+import { LogoutIcon, PlusIcon } from "@/components/ui/Icons";
+import { logout } from "@/lib/api/auth-actions";
 import { Asterisk, DotGrid, PerspectiveGrid, Rings, Sparkle, WireGlobe } from "@/components/ui/shapes";
 import { Tag } from "@/components/ui/Label";
 import { TitleBar } from "@/components/ui/Window";
 
-/** The viewer's own profile actions; profile editing doesn't exist yet, so offer the actions that do. */
+/**
+ * The viewer's own profile actions; profile editing doesn't exist yet, so offer the actions that do.
+ * On phones there is no avatar menu (the profile is a tab), so Log out lives here.
+ */
 function OwnActions() {
   return (
     <>
-      <Link href="/messages" className="nb-btn px-3 py-2 text-xs" aria-label="Messages">
-        <SendIcon className="size-4" />
-        <span className="hidden sm:inline">Messages</span>
-      </Link>
+      <form action={logout} className="sm:hidden">
+        <button type="submit" className="nb-btn px-3 py-2 text-xs" aria-label="Log out">
+          <LogoutIcon className="size-4" />
+        </button>
+      </form>
       <Link href="/feed#compose" className="nb-btn nb-btn-primary px-3.5 py-2 text-xs">
         <PlusIcon className="size-4" /> New post
       </Link>

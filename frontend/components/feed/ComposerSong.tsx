@@ -70,7 +70,7 @@ export function ComposerSong({ url, embed, photo }: { url: string; embed: MusicE
         )}
         <span className="nb-caption mt-1 block text-[10px] font-bold text-muted">
           via {provider}
-          {!loading && (meta?.preview_url ? " · 30-second preview" : " · no preview, plays on " + provider)}
+          {!loading && (meta?.preview_url ? " · plays in the feed" : " · no preview, plays on " + provider)}
         </span>
       </span>
       {meta?.preview_url && (

@@ -1,20 +1,38 @@
 "use client"
 
-import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { User } from "@/lib/types";
 import { addPost, uploadImage } from "@/lib/api/actions";
 import { parseMusicUrl } from "@/lib/music";
 import { Avatar } from "@/components/ui/Avatar";
-import { CloseIcon, ImageIcon, MusicIcon } from "@/components/ui/Icons";
+import { ImageIcon, MusicIcon } from "@/components/ui/Icons";
 import { TitleBar } from "@/components/ui/Window";
 import { Asterisk } from "@/components/ui/shapes";
 import { ComposerSong } from "./ComposerSong";
+import { MusicPicker } from "./MusicPicker";
+import { usePostFlight } from "./PostFlight";
+import { scrollToElement } from "@/components/motion/Providers";
 
 const MAX_IMAGES = 10;
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+/**
+ * Posting never resolves faster than this, so the flight lands and the progress reads as progress
+ * (on a fast connection the server answers before the card is even in the air).
+ */
+const MIN_POSTING_MS = 2200;
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 type Picked = { file: File; preview: string };
+type Draft = { caption: string; images: Picked[]; musicUrl: string };
+
+/** Links to /feed#compose (header tab, "New post" cards, profile) */
+function isComposeLink(target: EventTarget | null) {
+  const link = target instanceof Element ? target.closest("a[href]") : null;
+  if (!link) return false;
+  const url = new URL((link as HTMLAnchorElement).href, window.location.href);
+  return url.origin === window.location.origin && url.pathname === "/feed" && url.hash === "#compose";
+}
 
 export function Composer({ user }: { user: User }) {
   const [open, setOpen] = useState(false);
@@ -22,26 +40,50 @@ export function Composer({ user }: { user: User }) {
   const [notice, setNotice] = useState("");
   const [caption, setCaption] = useState("");
   const [failed, setFailed] = useState(false);
-  const [pending, startTransition] = useTransition();
+  const flight = usePostFlight();
+  const root = useRef<HTMLDivElement>(null);
+  const submitButton = useRef<HTMLButtonElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const [musicOpen, setMusicOpen] = useState(false);
   const [musicUrl, setMusicUrl] = useState("");
-  const musicId = useId();
 
   const music = musicUrl.trim();
   const musicEmbed = music ? parseMusicUrl(music) : null;
   const musicInvalid = !!music && !musicEmbed;
   // A post needs words, photos or music; a pasted but unsupported link blocks posting.
-  const canPost = (!!caption.trim() || images.length > 0 || !!musicEmbed) && !musicInvalid && !pending;
+  // Posting runs in the background (PostFlight), so the form is never locked while a post uploads.
+  const canPost = (!!caption.trim() || images.length > 0 || !!musicEmbed) && !musicInvalid;
 
-  // "New post" links point at #compose: open the composer instead of only scrolling to it.
+  function openComposer() {
+    setOpen(true);
+    // after the expanded form renders, bring it into view (the header is sticky: scroll-mt on the wrapper)
+    requestAnimationFrame(() => {
+      if (root.current) scrollToElement(root.current);
+    });
+  }
+
+  // "New post" links point at /feed#compose. Arriving with the hash opens the composer; on the feed itself
+  // the click is handled here, before Next's router or smooth scrolling, so it always opens (and the URL
+  // doesn't collect "#compose#compose").
   useEffect(() => {
-    const openFromHash = () => {
-      if (window.location.hash === "#compose") setOpen(true);
+    // arriving from another page: open once the page has painted
+    const frame = requestAnimationFrame(() => {
+      if (window.location.hash !== "#compose") return;
+      history.replaceState(history.state, "", window.location.pathname + window.location.search);
+      openComposer();
+    });
+    const onClick = (e: MouseEvent) => {
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (!isComposeLink(e.target)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openComposer();
     };
-    openFromHash();
-    window.addEventListener("hashchange", openFromHash);
-    return () => window.removeEventListener("hashchange", openFromHash);
+    window.addEventListener("click", onClick, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("click", onClick, true);
+    };
   }, []);
 
   function addImages(files: FileList | null) {
@@ -63,6 +105,11 @@ export function Composer({ user }: { user: User }) {
 
   function reset() {
     images.forEach((image) => URL.revokeObjectURL(image.preview));
+    clear();
+  }
+
+  /** Empty the form without revoking photo previews (a post in flight still shows them). */
+  function clear() {
     setCaption("");
     setImages([]);
     setNotice("");
@@ -77,31 +124,78 @@ export function Composer({ user }: { user: User }) {
     setMusicOpen(false);
   }
 
+  /** Put a draft that failed to post back into the composer. */
+  function restore(draft: Draft) {
+    setCaption(draft.caption);
+    setImages(draft.images);
+    setMusicUrl(draft.musicUrl);
+    setMusicOpen(!!draft.musicUrl);
+    setFailed(true);
+    openComposer();
+  }
+
   function onSubmit(e: React.SubmitEvent) {
     e.preventDefault();
     if (!canPost) return;
-    setFailed(false);
+    const draft: Draft = { caption, images, musicUrl: musicEmbed ? music : "" };
+    const rect = submitButton.current?.getBoundingClientRect();
+    const id = rect
+      ? flight?.launch(
+          rect,
+          { image: images[0]?.preview, music: !!musicEmbed, text: caption.trim() },
+          {
+            author: { name: user.name, image_url: user.image_url },
+            caption: caption.trim(),
+            images: images.map((image) => image.preview),
+            music: !!musicEmbed,
+          },
+        )
+      : undefined;
+    // The card flies off and the composer folds away at once; the upload carries on in the background.
+    clear();
+    void send(draft, id);
+  }
 
-    startTransition(async () => {
-      try {
-        const urls: string[] = [];
-        for (const { file } of images) {
-          const formData = new FormData();
-          formData.append("file", file);
-          urls.push(await uploadImage(formData));
-        }
-        await addPost(caption, urls, musicEmbed ? music : undefined);
-        reset();
-      } catch {
-        setFailed(true);
+  async function send(draft: Draft, id: number | undefined) {
+    const started = performance.now();
+    const report = (value: number, label: string) => {
+      if (id !== undefined) flight?.progress(id, value, label);
+    };
+    // progress: photo uploads take the first 80%, publishing the rest
+    const total = draft.images.length;
+    try {
+      const urls: string[] = [];
+      for (const [i, { file }] of draft.images.entries()) {
+        report(0.08 + (0.72 * i) / total, total > 1 ? `Uploading photo ${i + 1} of ${total}…` : "Uploading photo…");
+        const formData = new FormData();
+        formData.append("file", file);
+        urls.push(await uploadImage(formData));
       }
-    });
+      const publishing = total ? 0.82 : 0.3;
+      report(publishing, "Publishing…");
+      const post = await addPost(draft.caption, urls, draft.musicUrl || undefined);
+      // Fill the rest of the bar over whatever is left of the minimum time, in a few steady steps.
+      const left = Math.max(0, MIN_POSTING_MS - (performance.now() - started));
+      const STEPS = 4;
+      for (let k = 1; k <= STEPS; k++) {
+        await wait(left / STEPS);
+        report(publishing + ((1 - publishing) * k) / STEPS, k < STEPS ? "Publishing…" : "Almost there…");
+      }
+      if (id !== undefined && flight) flight.succeed(id, post);
+      // the toast may still show a preview for a moment
+      setTimeout(() => draft.images.forEach((image) => URL.revokeObjectURL(image.preview)), 10_000);
+    } catch {
+      if (id !== undefined && flight) flight.fail(id, () => restore(draft));
+      else restore(draft);
+    }
   }
 
   const firstName = user.name.split(" ")[0];
 
   if (!open) {
     return (
+      <div ref={root} className="scroll-mt-28">
+
       <div className="nb-card flex items-center gap-3 p-3">
         <Avatar author={user} ring />
         <button
@@ -123,10 +217,12 @@ export function Composer({ user }: { user: User }) {
           <ImageIcon />
         </button>
       </div>
+      </div>
     );
   }
 
   return (
+    <div ref={root} className="scroll-mt-28">
     <form onSubmit={onSubmit} aria-label="New post" className="nb-card overflow-hidden">
       <TitleBar title="New post" code={user.name} />
 
@@ -160,7 +256,7 @@ export function Composer({ user }: { user: User }) {
                 <button
                   type="button"
                   aria-label={`Remove ${image.file.name}`}
-                  disabled={pending}
+                 
                   onClick={() => removeImage(i)}
                   className="nb-ink absolute -right-2 -top-2 grid size-6 place-items-center rounded-full border-2 border-white text-sm font-bold leading-none disabled:opacity-40"
                 >
@@ -171,47 +267,27 @@ export function Composer({ user }: { user: User }) {
           </ul>
         )}
 
-        {musicOpen && (
-          <div className="flex flex-col gap-2">
-            <label htmlFor={musicId} className="nb-caption flex items-center gap-1.5 font-bold">
-              <MusicIcon className="size-3.5" /> Music link
-            </label>
-            <div className="nb-input flex items-center gap-2 py-1 pl-3.5 pr-1">
-              <input
-                id={musicId}
-                type="url"
-                inputMode="url"
-                autoFocus
-                value={musicUrl}
-                onChange={(e) => setMusicUrl(e.target.value)}
-                placeholder="https://open.spotify.com/track/…"
-                aria-invalid={musicInvalid}
-                aria-describedby={`${musicId}-hint`}
-                className="h-9 min-w-0 flex-1 bg-transparent text-sm placeholder:text-muted focus:outline-none focus-visible:outline-none"
-              />
+        {musicOpen && !musicEmbed && (
+          <MusicPicker onPick={(hit) => setMusicUrl(hit.url)} onLink={setMusicUrl} onClose={removeMusic} />
+        )}
+        {musicEmbed && (
+          <div className="flex flex-col gap-1.5">
+            <ComposerSong url={music} embed={musicEmbed} photo={images[0]?.preview} />
+            <div className="nb-caption flex gap-4 font-bold">
               <button
                 type="button"
-                onClick={removeMusic}
-                disabled={pending}
-                aria-label="Remove music"
-                className="grid size-8 shrink-0 place-items-center rounded-full hover:bg-grey-50"
+                onClick={() => {
+                  setMusicUrl("");
+                  setMusicOpen(true);
+                }}
+                className="underline-offset-2 hover:underline"
               >
-                <CloseIcon className="size-4" />
+                Change song
+              </button>
+              <button type="button" onClick={removeMusic} className="underline-offset-2 hover:underline">
+                Remove
               </button>
             </div>
-            <p id={`${musicId}-hint`} className="nb-caption" aria-live="polite">
-              {musicInvalid ? (
-                <span className="flex items-start gap-1.5 font-bold">
-                  <Asterisk className="mt-0.5 size-3 shrink-0" />
-                  Unsupported link: paste a Spotify, SoundCloud, YouTube or Apple Music link
-                </span>
-              ) : (
-                <span className="text-muted">Spotify · SoundCloud · YouTube (Music) · Apple Music</span>
-              )}
-            </p>
-            {musicEmbed && (
-              <ComposerSong url={music} embed={musicEmbed} photo={images[0]?.preview} />
-            )}
           </div>
         )}
 
@@ -230,7 +306,7 @@ export function Composer({ user }: { user: User }) {
           <button
             type="button"
             onClick={() => fileInput.current?.click()}
-            disabled={pending || images.length >= MAX_IMAGES}
+            disabled={images.length >= MAX_IMAGES}
             className="nb-btn px-4 py-1.5 text-xs"
           >
             <ImageIcon />
@@ -239,7 +315,7 @@ export function Composer({ user }: { user: User }) {
           <button
             type="button"
             onClick={() => setMusicOpen(true)}
-            disabled={pending || musicOpen}
+            disabled={musicOpen || !!musicEmbed}
             aria-expanded={musicOpen}
             className="nb-btn px-4 py-1.5 text-xs"
           >
@@ -266,21 +342,15 @@ export function Composer({ user }: { user: User }) {
               Couldn’t post. Try again
             </span>
           )}
-          <button type="button" onClick={reset} disabled={pending} className="nb-btn px-4 py-1.5 text-xs">
+          <button type="button" onClick={reset} className="nb-btn px-4 py-1.5 text-xs">
             Cancel
           </button>
-          <button type="submit" disabled={!canPost} className="nb-btn nb-btn-primary px-5 py-1.5 text-xs">
-            {pending ? (
-              <>
-                <Asterisk className="nb-spin size-3.5" />
-                {images.length > 0 ? "Uploading…" : "Posting…"}
-              </>
-            ) : (
-              "Post"
-            )}
+          <button ref={submitButton} type="submit" disabled={!canPost} className="nb-btn nb-btn-primary px-5 py-1.5 text-xs">
+            Post
           </button>
         </div>
       </div>
     </form>
+    </div>
   );
 }
