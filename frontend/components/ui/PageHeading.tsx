@@ -2,9 +2,7 @@ import type { ReactNode } from "react";
 import { DotGrid, Starburst } from "./shapes";
 
 export function PageHeading({
-  index,
   title,
-  caption,
   action,
 }: {
   index: string;
@@ -15,10 +13,6 @@ export function PageHeading({
   return (
     <div className="relative mb-5 flex items-end gap-3 border-b-[length:var(--stroke)] border-ink pb-3">
       <div className="min-w-0 flex-1">
-        <p className="nb-caption flex items-center gap-2 font-bold text-muted">
-          <span className="nb-ink px-1.5 py-px">{index}</span>
-          {caption}
-        </p>
         <h1 className="mt-1 flex items-center gap-2 text-3xl leading-none sm:text-4xl">
           {title}
           <Starburst points={4} inner={9} className="size-5 shrink-0 sm:size-6" />

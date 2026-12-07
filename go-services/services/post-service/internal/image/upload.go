@@ -26,14 +26,15 @@ var filenameRe = regexp.MustCompile(`^[A-Z2-7]{26}\.(jpg|png|gif|webp)$`)
 
 type Uploader struct {
 	dir     string
+	seedDir string
 	baseURL string
 }
 
-func NewUploader(dir, baseURL string) (*Uploader, error) {
+func NewUploader(dir, seedDir, baseURL string) (*Uploader, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return nil, err
 	}
-	return &Uploader{dir: dir, baseURL: strings.TrimRight(baseURL, "/")}, nil
+	return &Uploader{dir: dir, seedDir: seedDir, baseURL: strings.TrimRight(baseURL, "/")}, nil
 }
 
 func RegisterUploadRoutes(mux *http.ServeMux, u *Uploader) {
@@ -89,5 +90,9 @@ func (u *Uploader) Serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	http.ServeFile(w, r, filepath.Join(u.dir, name))
+	path := filepath.Join(u.dir, name)
+	if _, err := os.Stat(path); err != nil && u.seedDir != "" {
+		path = filepath.Join(u.seedDir, name)
+	}
+	http.ServeFile(w, r, path)
 }

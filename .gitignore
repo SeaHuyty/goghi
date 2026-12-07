@@ -31,3 +31,10 @@ yarn-error.log*
 
 *.tsbuildinfo
 next-env.d.ts
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+search-service/seed/.cache/

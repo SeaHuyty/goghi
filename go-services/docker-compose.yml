@@ -58,6 +58,8 @@ services:
       # Uploaded photos are stored here (a named volume, so they survive container rebuilds)
       # and served back as PUBLIC_BASE_URL/uploads/<file>; the browser loads them from this URL.
       UPLOAD_DIR: /root/uploads
+      # Seed photos baked into the image; served at /uploads/<file> when not in UPLOAD_DIR.
+      SEED_UPLOAD_DIR: /root/seed-images
       PUBLIC_BASE_URL: ${PUBLIC_BASE_URL:-http://localhost:8081}
     volumes:
       - uploads_post-service:/root/uploads
@@ -66,17 +68,6 @@ services:
         condition: service_healthy
       nats:
         condition: service_healthy
-
-  postgres-user-service:
-    <<: *postgres
-    container_name: postgres-user-service
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
-      POSTGRES_PASSWORD: ${USER_DB_PASSWORD:?copy .env.example to .env}
-      POSTGRES_DB: user_service_db
-    volumes:
-      - ./services/user-service/internal/database/migrations:/docker-entrypoint-initdb.d:ro
-      - pgdata_user-service:/var/lib/postgresql/data
 
   user-service:
     restart: unless-stopped
@@ -92,24 +83,12 @@ services:
     environment:
       <<: *auth-env
       INTERNAL_API_TOKEN: ${INTERNAL_API_TOKEN:?copy .env.example to .env}
-      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${USER_DB_PASSWORD:?copy .env.example to .env}@postgres-user-service:5432/user_service_db?sslmode=disable
+      # Cloud Postgres (Neon); schema is applied with scripts/migrate.sh user.
+      DATABASE_URL: ${USER_SERVICE_DATABASE:?set USER_SERVICE_DATABASE in .env}
       NATS_URL: nats://nats:4222
     depends_on:
-      postgres-user-service:
-        condition: service_healthy
       nats:
         condition: service_healthy
-
-  postgres-message-service:
-    <<: *postgres
-    container_name: postgres-message-service
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
-      POSTGRES_PASSWORD: ${MESSAGE_DB_PASSWORD:?copy .env.example to .env}
-      POSTGRES_DB: message_service_db
-    volumes:
-      - ./services/message-service/internal/database/migrations:/docker-entrypoint-initdb.d:ro
-      - pgdata_message-service:/var/lib/postgresql/data
 
   message-service:
     restart: unless-stopped
@@ -124,10 +103,8 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8083/health || exit 1"]
     environment:
       <<: *auth-env
-      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${MESSAGE_DB_PASSWORD:?copy .env.example to .env}@postgres-message-service:5432/message_service_db?sslmode=disable
-    depends_on:
-      postgres-message-service:
-        condition: service_healthy
+      # Cloud Postgres (Supabase); schema is applied with scripts/migrate.sh message.
+      DATABASE_URL: ${MESSAGE_SERVICE_DATABASE:?set MESSAGE_SERVICE_DATABASE in .env}
 
   postgres-auth-service:
     <<: *postgres
@@ -194,6 +171,37 @@ services:
       nats:
         condition: service_healthy
 
+  postgres-search-service:
+    <<: *postgres
+    image: pgvector/pgvector:pg16
+    container_name: postgres-search-service
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
+      POSTGRES_PASSWORD: ${SEARCH_DB_PASSWORD:?copy .env.example to .env}
+      POSTGRES_DB: search_service_db
+    volumes:
+      # 00001 creates the table, 00002 loads the committed seed image embeddings.
+      - ../search-service/migrations:/docker-entrypoint-initdb.d:ro
+      - pgdata_search-service:/var/lib/postgresql/data
+
+  search-service:
+    restart: unless-stopped
+    image: ${DOCKERHUB_USERNAME:-goghi}/goghi-search-service:${TAG:-latest}
+    build:
+      context: ../search-service
+    ports:
+      - "8086:8086"
+    healthcheck:
+      <<: *healthcheck
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health', timeout=2)"]
+      start_period: 60s
+    environment:
+      <<: *auth-env
+      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${SEARCH_DB_PASSWORD:?copy .env.example to .env}@postgres-search-service:5432/search_service_db?sslmode=disable
+    depends_on:
+      postgres-search-service:
+        condition: service_healthy
+
   frontend:
     image: ${DOCKERHUB_USERNAME:-goghi}/goghi-frontend:${TAG:-latest}
     build:
@@ -207,6 +215,7 @@ services:
       MESSAGE_SERVICE_URL: http://message-service:8083
       AUTH_SERVICE_URL: http://auth-service:8084
       NOTIFICATION_SERVICE_URL: http://notification-service:8085
+      SEARCH_SERVICE_URL: http://search-service:8086
       COOKIE_SECURE: "false"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/ >/dev/null || exit 1"]
@@ -266,10 +275,9 @@ services:
 volumes:
   uploads_post-service:
   pgdata_post-service:
-  pgdata_user-service:
-  pgdata_message-service:
   pgdata_auth-service:
   pgdata_notification-service:
+  pgdata_search-service:
   nats-data:
   prometheus-data:
   grafana-data:

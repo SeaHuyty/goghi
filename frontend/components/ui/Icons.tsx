@@ -170,6 +170,18 @@ export const UserCheckIcon = ({ className = "size-5" }: P) => (
     <path d="m16 18 2 2 4-4" />
   </svg>
 );
+export const SearchIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="11" cy="11" r="7" />
+    <path d="m20 20-3.6-3.6" />
+  </svg>
+);
+export const CompassIcon = ({ className = "size-5" }: P) => (
+  <svg {...base} className={className}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="m15.5 8.5-2 5-5 2 2-5 5-2Z" />
+  </svg>
+);
 export const BellIcon = ({ className = "size-5", filled }: P) => (
   <svg {...base} className={className} fill={filled ? "currentColor" : "none"}>
     <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9Z" />

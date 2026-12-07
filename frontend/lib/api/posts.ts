@@ -1,5 +1,5 @@
 import "server-only";
-import type { Comment, Like, Post } from "../types";
+import type { Comment, Like, Post, PostImage } from "../types";
 import { ApiError, POST_SERVICE, authHeader, onUnauthorized, request } from "./http";
 
 const orEmpty = <T>(v: T[] | null): T[] => v ?? [];
@@ -17,6 +17,18 @@ const withImages = (p: Post): Post => ({
 export async function listPosts(page = 0): Promise<Post[]> {
   const posts = orEmpty(await request<Post[] | null>(POST_SERVICE, `/posts?page=${page}`));
   return posts.map(withImages);
+}
+
+/** Posts in the order of `ids` (at most 50); ids of deleted posts are left out. */
+export async function listPostsByIds(ids: string[]): Promise<Post[]> {
+  if (ids.length === 0) return [];
+  const query = ids.map(encodeURIComponent).join(",");
+  return orEmpty(await request<Post[] | null>(POST_SERVICE, `/posts?ids=${query}`)).map(withImages);
+}
+
+/** Up to `limit` images from any post, in random order. */
+export async function randomImages(limit = 30): Promise<PostImage[]> {
+  return orEmpty(await request<PostImage[] | null>(POST_SERVICE, `/images/random?limit=${limit}`));
 }
 
 /** Resolves to null when the post doesn't exist. */

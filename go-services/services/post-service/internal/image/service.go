@@ -12,6 +12,11 @@ import (
 
 const MaxPerPost = 10
 
+const (
+	DefaultRandom = 30
+	MaxRandom     = 60
+)
+
 type Service struct {
 	db *sql.DB
 }
@@ -53,6 +58,26 @@ func InsertTx(ctx context.Context, tx *sql.Tx, postID string, in []Input) ([]Ima
 		images = append(images, img)
 	}
 	return images, nil
+}
+
+// Random returns up to limit images in random order. A full random sort is fine at this size.
+func (s *Service) Random(ctx context.Context, limit int) ([]Image, error) {
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, post_id, image_url, created_at FROM post_images ORDER BY random() LIMIT $1`, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	images := make([]Image, 0, limit)
+	for rows.Next() {
+		var img Image
+		if err := rows.Scan(&img.ID, &img.PostID, &img.URL, &img.CreatedAt); err != nil {
+			return nil, err
+		}
+		images = append(images, img)
+	}
+	return images, rows.Err()
 }
 
 func ForPosts(ctx context.Context, db *sql.DB, postIDs []string) (map[string][]Image, error) {

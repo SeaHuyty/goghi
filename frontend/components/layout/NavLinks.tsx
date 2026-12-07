@@ -6,11 +6,12 @@ import { motion } from "motion/react";
 import type { ReactNode } from "react";
 import type { Author } from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
-import { BellIcon, HomeIcon, PlusIcon, SendIcon } from "@/components/ui/Icons";
+import { BellIcon, CompassIcon, HomeIcon, PlusIcon, SendIcon } from "@/components/ui/Icons";
 
 // Profile: the avatar menu on larger screens, the avatar tab on phones.
 const links = [
   { href: "/feed", label: "Feed", Icon: HomeIcon },
+  { href: "/explore", label: "Explore", Icon: CompassIcon },
   { href: "/notifications", label: "Alerts", Icon: BellIcon },
   { href: "/messages", label: "Messages", Icon: SendIcon },
 ];
@@ -95,7 +96,7 @@ export function MobileHeaderIcons({ unread = 0 }: { unread?: number }) {
 }
 
 /**
- * Phones: a compact iOS-style floating pill (Instagram-like set): Home, a raised + for a new post,
+ * Phones: a compact iOS-style floating pill (Instagram-like set): Home, Explore, a + for a new post,
  * and your own avatar for your profile. Alerts and Messages sit in the header instead.
  */
 export function MobileTabBar({ user }: { user: Pick<Author, "name" | "image_url"> }) {
@@ -130,6 +131,7 @@ export function MobileTabBar({ user }: { user: Pick<Author, "name" | "image_url"
     >
       <div className="nb-ink on-ink flex h-16 items-center gap-3 rounded-full border-[length:var(--stroke)] border-ink px-2 shadow-[0_6px_0_0_rgb(0_0_0/0.18)]">
         {tab("/feed", "Feed", <HomeIcon className="size-6" />)}
+        {tab("/explore", "Explore", <CompassIcon className="size-6" />)}
         <Link
           href="/feed#compose"
           aria-label="New post"
