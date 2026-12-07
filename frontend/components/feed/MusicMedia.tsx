@@ -8,6 +8,7 @@ import { parseMusicUrl, PROVIDER_NAMES, type MusicEmbed } from "@/lib/music";
 import { Asterisk } from "@/components/ui/shapes";
 import { AudioProvider, useAudioControls, useAudioTrack } from "@/components/audio/AudioProvider";
 import { ExternalIcon } from "@/components/audio/icons";
+import { MusicIcon } from "@/components/ui/Icons";
 import { SoundControls } from "@/components/audio/SoundControls";
 import { Vinyl } from "@/components/audio/Vinyl";
 import "@/components/audio/audio.css";
@@ -112,7 +113,8 @@ function Cover({ meta, spinning, title }: { meta: MusicMeta | null; spinning: bo
 }
 
 /**
- * "Preview · Apple Music" and a link to the original. Without a preview: the provider's own
+ * Where the song is from ("From Spotify") and a link to it there; the preview itself may be borrowed
+ * from another catalogue, so it is not named. Without a preview: the provider's own
  * player, loaded only after the user asks for it.
  */
 function Attribution({ embed, url, hasPreview, title }: { embed: MusicEmbed; url: string; hasPreview: boolean; title: string }) {
@@ -123,7 +125,9 @@ function Attribution({ embed, url, hasPreview, title }: { embed: MusicEmbed; url
     <div className="border-b-[length:var(--stroke)] border-ink bg-card">
       <div className="nb-caption flex min-h-9 flex-wrap items-center gap-x-3 gap-y-1 px-4 py-1.5 text-[10px] font-bold sm:px-5">
         {hasPreview ? (
-          <span className="text-muted">Preview · Apple Music</span>
+          <span className="inline-flex items-center gap-1.5 text-muted">
+            <MusicIcon className="size-3" /> From {provider}
+          </span>
         ) : (
           <button
             type="button"

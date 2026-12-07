@@ -21,6 +21,11 @@ export async function getPostDetail(postId: string): Promise<FeedPost | null> {
   return (await withAuthors([post]))[0];
 }
 
+/** A post just created by the viewer, shaped like a feed entry so it can be shown without reloading. */
+export async function toFeedPost(post: Post): Promise<FeedPost> {
+  return (await withAuthors([post]))[0];
+}
+
 /** Looks up each author once (posts and the posts they repost) and resolves music titles. */
 async function withAuthors(posts: Post[]): Promise<FeedPost[]> {
   const all = posts.flatMap((p) => (p.original ? [p, p.original] : [p]));

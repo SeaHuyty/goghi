@@ -5,7 +5,7 @@ import { Composer } from "@/components/feed/Composer";
 import { Feed } from "@/components/feed/Feed";
 import { FeedSkeleton } from "@/components/feed/FeedSkeleton";
 import { WelcomeToast } from "@/components/feed/WelcomeToast";
-import { Suggestions } from "@/components/layout/Suggestions";
+import { ShareCard, Suggestions } from "@/components/layout/Suggestions";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { FEED_PAGE_SIZE, getFeed } from "@/lib/api/feed";
 import { getCurrentUser } from "@/lib/api/session";
@@ -31,22 +31,36 @@ async function SuggestionsLoader() {
   return <Suggestions />;
 }
 
+/**
+ * Three columns on wide screens: "Share a moment" | feed | who to follow. The feed stays in the middle and
+ * both side columns stick under the header while the feed scrolls. Tablets and small laptops: feed + one
+ * right column holding both cards. Phones: the feed alone (the tab bar's + makes a post).
+ */
 export default function Home() {
   return (
     <>
       <main
         id="main"
-        className="mx-auto flex w-full max-w-5xl flex-col items-center gap-10 px-4 pb-28 pt-6 sm:pb-16 lg:flex-row lg:items-start lg:justify-center lg:gap-8"
+        className="mx-auto grid w-full max-w-6xl grid-cols-1 justify-center gap-8 px-4 pb-28 pt-6 sm:pb-16 md:grid-cols-[minmax(0,36rem)_15rem] lg:grid-cols-[minmax(0,36rem)_18rem] xl:grid-cols-[16rem_minmax(0,36rem)_16rem]"
       >
-        <div className="w-full max-w-xl">
+        <aside aria-label="Share" className="sticky top-24 hidden self-start xl:block">
+          <ShareCard />
+        </aside>
+        <div className="mx-auto w-full max-w-xl min-w-0">
           <PageHeading index="01" title="Feed" caption="Latest posts, newest first" />
           <Suspense fallback={<FeedSkeleton />}>
             <FeedLoader />
           </Suspense>
         </div>
-        <Suspense fallback={null}>
-          <SuggestionsLoader />
-        </Suspense>
+        <aside aria-label="Suggestions" className="mx-auto flex w-full max-w-xl flex-col gap-6 self-start md:sticky md:top-24">
+          <Suspense fallback={null}>
+            <SuggestionsLoader />
+          </Suspense>
+          {/* the left column holds it on wide screens */}
+          <div className="hidden md:block xl:hidden">
+            <ShareCard />
+          </div>
+        </aside>
       </main>
       <Suspense fallback={null}>
         <WelcomeToast />

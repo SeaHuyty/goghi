@@ -1,7 +1,7 @@
 import "server-only";
 import { cacheLife } from "next/cache";
 import type { MusicMeta } from "../types";
-import { parseMusicUrl, type MusicProvider } from "../music";
+import { deezerTrackId, parseMusicUrl, type MusicProvider } from "../music";
 
 /**
  * Resolves a post's music link to title, artist, cover and a 30-second preview.
@@ -10,7 +10,12 @@ import { parseMusicUrl, type MusicProvider } from "../music";
  * - Apple Music links are looked up by track id.
  * - Spotify, YouTube and SoundCloud links: title/artist from the provider's oEmbed endpoint
  *   (plus the Spotify embed page for the artist), then the best iTunes search match.
+ * - Deezer links: Deezer's own API (title, artist, cover, preview).
+ * When iTunes has no match, Deezer's catalogue is searched for a preview as well.
  * Without a match the post still gets the provider's title and thumbnail (no preview).
+ *
+ * Deezer's preview files are signed links that expire within the hour, so a Deezer preview is stored as
+ * our own /api/music/preview/deezer/<id> path, which fetches a fresh link each time it plays.
  */
 
 const TIMEOUT_MS = 3500;
@@ -46,6 +51,9 @@ async function resolve(url: string): Promise<MusicMeta | null> {
 
   if (provider === "apple") {
     track = await appleLookup(url);
+  } else if (provider === "deezer") {
+    const id = deezerTrackId(url);
+    track = id ? await deezerTrack(id) : null;
   } else {
     const o = await oembed(provider, url);
     thumb = o?.thumbnail ?? null;
@@ -53,7 +61,9 @@ async function resolve(url: string): Promise<MusicMeta | null> {
     if (guess) {
       title = guess.title;
       artist = guess.artist;
-      if (guess.searchable) track = await itunesSearch(guess.title, guess.artist);
+      if (guess.searchable) {
+        track = (await itunesSearch(guess.title, guess.artist)) ?? (await deezerSearchBest(guess.title, guess.artist));
+      }
     }
   }
 
@@ -79,7 +89,7 @@ async function resolve(url: string): Promise<MusicMeta | null> {
 
 // ---- providers -------------------------------------------------------------------------
 
-async function getJson(endpoint: string, init?: RequestInit): Promise<Record<string, unknown> | null> {
+export async function getJson(endpoint: string, init?: RequestInit): Promise<Record<string, unknown> | null> {
   try {
     const res = await fetch(endpoint, {
       ...init,
@@ -93,15 +103,18 @@ async function getJson(endpoint: string, init?: RequestInit): Promise<Record<str
   }
 }
 
+/** Providers we only know through their oEmbed endpoint (Apple and Deezer have their own APIs). */
+type LinkProvider = Exclude<MusicProvider, "apple" | "deezer">;
+
 type OEmbed = { title: string; author: string | null; thumbnail: string | null };
 
-const OEMBED: Record<Exclude<MusicProvider, "apple">, (url: string) => string> = {
+const OEMBED: Record<LinkProvider, (url: string) => string> = {
   spotify: (url) => `https://open.spotify.com/oembed?url=${encodeURIComponent(url)}`,
   soundcloud: (url) => `https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(url)}`,
   youtube: (url) => `https://www.youtube.com/oembed?format=json&url=${encodeURIComponent(url)}`,
 };
 
-async function oembed(provider: Exclude<MusicProvider, "apple">, url: string): Promise<OEmbed | null> {
+async function oembed(provider: LinkProvider, url: string): Promise<OEmbed | null> {
   const data = await getJson(OEMBED[provider](url));
   const title = text(data?.title);
   if (!data || !title) return null;
@@ -110,7 +123,7 @@ async function oembed(provider: Exclude<MusicProvider, "apple">, url: string): P
 
 type Guess = { title: string; artist: string | null; searchable: boolean };
 
-async function guessSong(provider: Exclude<MusicProvider, "apple">, url: string, o: OEmbed): Promise<Guess> {
+async function guessSong(provider: LinkProvider, url: string, o: OEmbed): Promise<Guess> {
   if (provider === "spotify") {
     const parts = new URL(url).pathname.split("/").filter(Boolean);
     if (parts[0]?.startsWith("intl-")) parts.shift();
@@ -214,22 +227,74 @@ async function itunesSearch(title: string, artist: string | null): Promise<Track
   ).filter((r) => r.previewUrl);
   if (!found.length) return null;
 
-  const t = norm(title);
-  const a = artist ? norm(artist) : "";
-  const unwanted = /\b(remix|live|karaoke|instrumental|cover|acoustic|sped up|slowed)\b/i;
-  const score = (r: ItunesSong) => {
-    const rt = norm(r.trackName ?? "");
-    const ra = norm(r.artistName ?? "");
-    let s = 0;
-    if (r.trackName?.toLowerCase() === title.toLowerCase()) s += 4;
-    else if (rt === t) s += 3;
-    else if (rt.includes(t) || t.includes(rt)) s += 1;
-    if (a && (ra === a || ra.includes(a) || a.includes(ra))) s += 2;
-    if (unwanted.test(r.trackName ?? "") && !unwanted.test(title)) s -= 2;
-    return s;
-  };
+  const score = (r: ItunesSong) => matchScore(title, artist, r.trackName ?? "", r.artistName ?? "");
   const best = found.reduce((top, r) => (score(r) > score(top) ? r : top), found[0]);
   // Nothing in common with the title: better no preview than the wrong song.
   if (score(best) < 1) return null;
   return toTrack(best);
+}
+
+const UNWANTED = /\b(remix|live|karaoke|instrumental|cover|acoustic|sped up|slowed)\b/i;
+
+/** How well a catalogue result matches the song we are looking for (title first, then artist). */
+function matchScore(title: string, artist: string | null, rTitle: string, rArtist: string) {
+  const t = norm(title);
+  const a = artist ? norm(artist) : "";
+  const rt = norm(rTitle);
+  const ra = norm(rArtist);
+  let s = 0;
+  if (rTitle.toLowerCase() === title.toLowerCase()) s += 4;
+  else if (rt === t) s += 3;
+  else if (rt.includes(t) || t.includes(rt)) s += 1;
+  if (a && (ra === a || ra.includes(a) || a.includes(ra))) s += 2;
+  if (UNWANTED.test(rTitle) && !UNWANTED.test(title)) s -= 2;
+  return s;
+}
+
+// ---- Deezer ----------------------------------------------------------------------------
+
+export type DeezerTrack = {
+  id?: number;
+  title?: string;
+  link?: string;
+  preview?: string;
+  artist?: { name?: string };
+  album?: { cover_xl?: string; cover_big?: string; title?: string };
+};
+
+/** Stable, same-origin preview path for a Deezer track (see the module comment). */
+export const deezerPreviewPath = (id: number | string) => `/api/music/preview/deezer/${id}`;
+
+function deezerToTrack(d: DeezerTrack): Track | null {
+  const title = text(d.title);
+  if (!title || !d.id) return null;
+  return {
+    title,
+    artist: text(d.artist?.name),
+    artwork: text(d.album?.cover_xl) ?? text(d.album?.cover_big),
+    preview: text(d.preview) ? deezerPreviewPath(d.id) : null,
+  };
+}
+
+async function deezerTrack(id: string): Promise<Track | null> {
+  const data = (await getJson(`https://api.deezer.com/track/${id}`)) as DeezerTrack | null;
+  return data && !("error" in data) ? deezerToTrack(data) : null;
+}
+
+/** The freshly signed preview file of a Deezer track, or null. Never cached: the link expires. */
+export async function deezerPreviewUrl(id: string): Promise<string | null> {
+  if (!/^\d+$/.test(id)) return null;
+  const data = (await getJson(`https://api.deezer.com/track/${id}`, { cache: "no-store" })) as DeezerTrack | null;
+  const url = text(data?.preview);
+  return url && url.startsWith("https://") ? url : null;
+}
+
+async function deezerSearchBest(title: string, artist: string | null): Promise<Track | null> {
+  const q = artist ? `track:"${title}" artist:"${artist}"` : title;
+  const data = await getJson(`https://api.deezer.com/search?q=${encodeURIComponent(q.slice(0, 200))}&limit=5`);
+  const found = ((data?.data as DeezerTrack[] | undefined) ?? []).filter((d) => d.preview);
+  if (!found.length) return null;
+  const score = (d: DeezerTrack) => matchScore(title, artist, d.title ?? "", d.artist?.name ?? "");
+  const best = found.reduce((top, d) => (score(d) > score(top) ? d : top), found[0]);
+  return score(best) < 1 ? null : deezerToTrack(best);
 }

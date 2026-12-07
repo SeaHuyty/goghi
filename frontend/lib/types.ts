@@ -99,7 +99,7 @@ export type MusicMeta = {
   /** 30-second preview (audio-ssl.itunes.apple.com …m4a); null when iTunes doesn't have the song. */
   preview_url?: string | null;
   /** Where the link points (spotify, youtube, …). */
-  provider?: "spotify" | "soundcloud" | "youtube" | "apple";
+  provider?: "spotify" | "soundcloud" | "youtube" | "apple" | "deezer";
   /** The post's original music link. */
   source_url?: string;
 };
@@ -140,3 +140,17 @@ export type Notification = {
 };
 
 export type NotificationWithActor = Notification & { actor: Author };
+
+/** A song from the composer's music search. */
+export type MusicHit = {
+  /** provider + catalogue id */
+  key: string;
+  title: string;
+  artist: string | null;
+  artwork: string | null;
+  /** 30-second preview to try in the composer; null when the platform has none. */
+  preview: string | null;
+  /** The link saved on the post (music.apple.com / deezer.com). */
+  url: string;
+  provider: "apple" | "deezer";
+};

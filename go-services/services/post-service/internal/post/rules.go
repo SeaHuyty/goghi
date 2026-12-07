@@ -18,6 +18,8 @@ var musicHosts = map[string]bool{
 	"youtube.com":       true,
 	"youtu.be":          true,
 	"music.apple.com":   true,
+	"www.deezer.com":    true,
+	"deezer.com":        true,
 }
 
 // ValidMusicURL reports whether raw is an https link to a supported music service.

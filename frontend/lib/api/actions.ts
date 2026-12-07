@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { CommentWithAuthor, FeedPost, Message } from "../types";
-import { getFeed, getReplies } from "./feed";
+import { getFeed, getReplies, toFeedPost } from "./feed";
 import { follow, listFollowing, unfollow } from "./follows";
 import { openConversation, postMessage } from "./messages";
 import { parseMusicUrl } from "../music";
@@ -37,11 +37,13 @@ function revalidatePosts() {
   revalidatePath("/profile");
 }
 
-export async function addPost(caption: string, image_urls: string[], musicUrl?: string) {
+/** Creates a post and returns it as a feed entry, so the feed can show it straight away. */
+export async function addPost(caption: string, image_urls: string[], musicUrl?: string): Promise<FeedPost> {
   const music = musicUrl?.trim() || undefined;
   if (music && !parseMusicUrl(music)) throw new Error("Unsupported music link.");
-  await createPost({ caption: caption.trim(), imageUrls: image_urls, musicUrl: music });
+  const post = await createPost({ caption: caption.trim(), imageUrls: image_urls, musicUrl: music });
   revalidatePosts();
+  return toFeedPost(post);
 }
 
 /**

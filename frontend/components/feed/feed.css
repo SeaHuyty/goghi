@@ -47,3 +47,25 @@
     transition: none;
   }
 }
+
+/* "View post" from the posted toast: the new card gets a hard ink outline that blinks twice, then fades. */
+.post-flash > article {
+  animation: post-flash 1.4s ease-out;
+}
+@keyframes post-flash {
+  0%,
+  30%,
+  60% {
+    outline: 4px solid var(--ink);
+    outline-offset: 6px;
+  }
+  15%,
+  45% {
+    outline: 4px solid transparent;
+    outline-offset: 6px;
+  }
+  100% {
+    outline: 4px solid transparent;
+    outline-offset: 14px;
+  }
+}
