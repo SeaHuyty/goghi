@@ -7,15 +7,6 @@ x-healthcheck: &healthcheck
 x-auth-env: &auth-env
   JWT_SECRET: ${JWT_SECRET:?copy .env.example to .env}
 
-x-postgres: &postgres
-  image: postgres:16-alpine
-  restart: unless-stopped
-  healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:?copy .env.example to .env} -d $${POSTGRES_DB}"]
-    interval: 5s
-    timeout: 5s
-    retries: 5
-
 services:
   nats:
     image: nats:2.11-alpine
@@ -45,8 +36,11 @@ services:
       # Neon connection string, set in .env.
       DATABASE_URL: ${POST_SERVICE_DATABASE:?set POST_SERVICE_DATABASE in .env}
       NATS_URL: nats://nats:4222
-      # Uploaded photos are stored here (a named volume, so they survive container rebuilds)
-      # and served back as PUBLIC_BASE_URL/uploads/<file>; the browser loads them from this URL.
+      R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
+      R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
+      R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
+      R2_BUCKET: ${R2_BUCKET:-}
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
       UPLOAD_DIR: /root/uploads
       # Seed photos baked into the image; served at /uploads/<file> when not in UPLOAD_DIR.
       SEED_UPLOAD_DIR: /root/seed-images
@@ -113,17 +107,6 @@ services:
       user-service:
         condition: service_healthy
 
-  postgres-notification-service:
-    <<: *postgres
-    container_name: postgres-notification-service
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
-      POSTGRES_PASSWORD: ${NOTIFICATION_DB_PASSWORD:?copy .env.example to .env}
-      POSTGRES_DB: notification_service_db
-    volumes:
-      - ./services/notification-service/internal/database/migrations:/docker-entrypoint-initdb.d:ro
-      - pgdata_notification-service:/var/lib/postgresql/data
-
   notification-service:
     restart: unless-stopped
     image: ${DOCKERHUB_USERNAME:-goghi}/goghi-notification-service:${TAG:-latest}
@@ -137,26 +120,11 @@ services:
       test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8085/health || exit 1"]
     environment:
       <<: *auth-env
-      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${NOTIFICATION_DB_PASSWORD:?copy .env.example to .env}@postgres-notification-service:5432/notification_service_db?sslmode=disable
+      DATABASE_URL: ${NOTIFICATION_SERVICE_DATABASE:?set NOTIFICATION_SERVICE_DATABASE in .env}
       NATS_URL: nats://nats:4222
     depends_on:
-      postgres-notification-service:
-        condition: service_healthy
       nats:
         condition: service_healthy
-
-  postgres-search-service:
-    <<: *postgres
-    image: pgvector/pgvector:pg16
-    container_name: postgres-search-service
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:?copy .env.example to .env}
-      POSTGRES_PASSWORD: ${SEARCH_DB_PASSWORD:?copy .env.example to .env}
-      POSTGRES_DB: search_service_db
-    volumes:
-      # 00001 creates the table, 00002 loads the committed seed image embeddings.
-      - ../search-service/migrations:/docker-entrypoint-initdb.d:ro
-      - pgdata_search-service:/var/lib/postgresql/data
 
   search-service:
     restart: unless-stopped
@@ -171,10 +139,7 @@ services:
       start_period: 60s
     environment:
       <<: *auth-env
-      DATABASE_URL: postgres://${POSTGRES_USER:?copy .env.example to .env}:${SEARCH_DB_PASSWORD:?copy .env.example to .env}@postgres-search-service:5432/search_service_db?sslmode=disable
-    depends_on:
-      postgres-search-service:
-        condition: service_healthy
+      DATABASE_URL: ${SEARCH_SERVICE_VECTOR_DATABASE:?set SEARCH_SERVICE_VECTOR_DATABASE in .env}
 
   frontend:
     image: ${DOCKERHUB_USERNAME:-goghi}/goghi-frontend:${TAG:-latest}
@@ -248,8 +213,6 @@ services:
 
 volumes:
   uploads_post-service:
-  pgdata_notification-service:
-  pgdata_search-service:
   nats-data:
   prometheus-data:
   grafana-data:

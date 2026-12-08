@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"log"
 	"log/slog"
@@ -60,13 +61,14 @@ func main() {
 	})
 	notification.RegisterRoutes(mux, notification.NewHandler(svc))
 
-	srv := &http.Server{Addr: ":8085", Handler: obs.Middleware(signer.Middleware(auth.NothingIsPublic, mux))}
+	port := cmp.Or(os.Getenv("PORT"), "8085")
+	srv := &http.Server{Addr: ":" + port, Handler: obs.Middleware(signer.Middleware(auth.NothingIsPublic, mux))}
 	go func() {
 		<-ctx.Done()
 		_ = srv.Shutdown(context.Background())
 	}()
 
-	slog.Info("notification-service listening", "port", 8085)
+	slog.Info("notification-service listening", "port", port)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatal(err)
 	}

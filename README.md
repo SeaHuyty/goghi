@@ -44,11 +44,11 @@ docker compose up --build
 
 Then open http://localhost:3000 and sign in as `dara@goghi.dev` / `password123`, or create an account.
 
-- user-service and message-service use cloud Postgres; apply their schema once with
-  `scripts/migrate.sh user` / `scripts/migrate.sh message` (see [docs/deploy/databases.md](docs/deploy/databases.md)).
-- The other databases are reachable only inside the Docker network. To open a shell:
-  `docker compose exec postgres-post-service psql -U postgres -d post_service_db`
-- To reset all data: `docker compose down -v`
+- Every service uses its own cloud Postgres (URLs in `.env`). Load tables and seed data once per
+  database with `go run ./cmd/migrate -service <auth|user|post|message|notification|search>`
+  from `go-services` (no `psql` needed; see [docs/deploy/databases.md](docs/deploy/databases.md)).
+- Photos go to the Cloudflare R2 bucket when the `R2_*` vars are set, otherwise to a local volume.
+- `docker compose down -v` removes the local volumes (NATS, local photos); cloud data is untouched.
 - To run the published images instead of building, set `DOCKERHUB_USERNAME` and `TAG` in `.env`, then `docker compose pull && docker compose up`
 
 ## Run without Docker (development)

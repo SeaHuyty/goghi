@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"log"
 	"log/slog"
@@ -59,8 +60,9 @@ func main() {
 	})
 	session.RegisterRoutes(mux, session.NewHandler(svc))
 
-	slog.Info("auth-service listening", "port", 8084)
-	if err := http.ListenAndServe(":8084", obs.Middleware(mux)); err != nil {
+	port := cmp.Or(os.Getenv("PORT"), "8084")
+	slog.Info("auth-service listening", "port", port)
+	if err := http.ListenAndServe(":"+port, obs.Middleware(mux)); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -1,6 +1,8 @@
 package main
 
 import (
+	"cmp"
+	"os"
 	"log"
 	"log/slog"
 	"net/http"
@@ -36,8 +38,9 @@ func main() {
 	conversation.RegisterRoutes(mux, conversation.NewHandler(conversation.NewService(db)))
 	message.RegisterRoutes(mux, message.NewHandler(message.NewService(db)))
 
-	slog.Info("message-service listening", "port", 8083)
-	if err := http.ListenAndServe(":8083", obs.Middleware(signer.Middleware(auth.NothingIsPublic, mux))); err != nil {
+	port := cmp.Or(os.Getenv("PORT"), "8083")
+	slog.Info("message-service listening", "port", port)
+	if err := http.ListenAndServe(":"+port, obs.Middleware(signer.Middleware(auth.NothingIsPublic, mux))); err != nil {
 		log.Fatal(err)
 	}
 }

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"log"
 	"log/slog"
@@ -58,8 +59,9 @@ func main() {
 		return auth.ReadsArePublic(r) || (r.Method == http.MethodPost && r.URL.Path == "/users")
 	}
 
-	slog.Info("user-service listening", "port", 8082)
-	if err := http.ListenAndServe(":8082", obs.Middleware(signer.Middleware(public, mux))); err != nil {
+	port := cmp.Or(os.Getenv("PORT"), "8082")
+	slog.Info("user-service listening", "port", port)
+	if err := http.ListenAndServe(":"+port, obs.Middleware(signer.Middleware(public, mux))); err != nil {
 		log.Fatal(err)
 	}
 }
