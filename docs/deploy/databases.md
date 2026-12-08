@@ -1,15 +1,20 @@
 # Creating the 3 free databases (Neon, Supabase, Aiven)
 
 Written for: Huyty. Checked against the providers' docs in December 2026.
-Each Go service has its own PostgreSQL database and reads one env var, `DATABASE_URL`.
+Each service has its own PostgreSQL database and reads one env var, `DATABASE_URL`.
 
-| Service | Provider | Env var on the service | Suggested GitHub secret name | URL to use for the app | URL to use for `migrate.sh` |
-|---|---|---|---|---|---|
-| user-service | **Neon** | `DATABASE_URL` | `USER_DATABASE_URL` | Pooled (`-pooler` in host) | Direct (no `-pooler`) |
-| post-service | **Supabase** | `DATABASE_URL` | `POST_DATABASE_URL` | **Session pooler** (port 5432 on `*.pooler.supabase.com`) | Session pooler |
-| message-service | **Aiven** | `DATABASE_URL` | `MESSAGE_DATABASE_URL` | Service URI (custom port, not 5432) | Service URI |
+**Current setup (December 2026).** All six databases exist and are loaded (schema + seed data, recorded in `goghi_schema_migrations`):
 
-Every URL must have `sslmode=require`. All three providers are free with **no credit card**.
+| Service | Provider (region) | Key in `go-services/.env` | Schema the tables live in |
+|---|---|---|---|
+| auth-service | Neon (Singapore) | `AUTH_SERVICE_DATABASE` | `auth_service` (via the role's `search_path`) |
+| user-service | Neon (Singapore) | `USER_SERVICE_DATABASE` | `public` |
+| post-service | Neon (Singapore) | `POST_SERVICE_DATABASE` | `post_service` (via the role's `search_path`) |
+| message-service | Supabase (Singapore) | `MESSAGE_SERVICE_DATABASE` | `public`, RLS on |
+| notification-service | Neon (Singapore) | `NOTIFICATION_SERVICE_DATABASE` | `public` |
+| search-service | Supabase (Tokyo, pgvector) | `SEARCH_SERVICE_VECTOR_DATABASE` | `public`, RLS on |
+
+Sections 1-3 below are the original setup guide (Neon, Supabase, Aiven); the steps for creating a Neon or Supabase database still apply. Every URL must have `sslmode=require`.
 
 ## 0. Pick the region first (you cannot change it later)
 
@@ -77,40 +82,21 @@ Aiven Free limits: 1 CPU, 1 GB RAM, 1 GB disk, single node, **max 20 connections
 
 ## 4. Run the migrations (once per database)
 
-Needs `psql` 14+ on your machine (`sudo apt install postgresql-client`, or `brew install libpq` on macOS; on Windows use WSL).
-
-```bash
-cd goghi
-# Paste the URL when prompted; it is not shown and not saved in shell history.
-read -rs DATABASE_URL && export DATABASE_URL
-
-scripts/migrate.sh user --check     # connects and lists tables, changes nothing
-scripts/migrate.sh user             # runs 0000N_*.up.sql in order, each file in one transaction
-unset DATABASE_URL
-```
-
-Repeat with `post` (Supabase session pooler URL) and `message` (Aiven URI). The script records what it has applied, so after pulling new migrations (e.g. `00004_reposts_music_comment_images` for reposts, music and comment photos) just run `scripts/migrate.sh post` again: only the new file runs.
-
-**Local Docker databases** run the migration files only when their volume is first created. To add a new file to an existing local database without losing data:
+Use the Go tool (any OS, no `psql`). It reads the URL from `go-services/.env` (or `$DATABASE_URL`) and never prints it:
 
 ```bash
 cd go-services
-docker compose exec -T postgres-post-service psql -U postgres -d post_service_db \
-  < services/post-service/internal/database/migrations/00004_reposts_music_comment_images.up.sql
+go run ./cmd/migrate -service post -check      # list tables and row counts, change nothing
+go run ./cmd/migrate -service post             # apply files not applied yet, each in one transaction
 ```
 
-Expected output of `migrate.sh`:
+Services: `auth`, `user`, `post`, `message`, `notification`, `search`. The tool works in whatever schema the role's `search_path` picks (not only `public`).
 
-```
-Service : user-service
-Database: postgresql://neondb_owner:****@ep-xxxx.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
-Server  : PostgreSQL 17.x
-  apply  00001_init_schema.up.sql
-  apply  00002_seed_mock_data.up.sql
-Done: 2 applied, 0 skipped.
-```
+- A DB that has data but no record is refused. If it already matches every file (made by hand or by an older setup), record the files without running them: `-baseline`.
+- After new migration files are pulled, run the same command again: only the new files run.
+- Every record table gets RLS on, so Supabase's REST API cannot read it.
 
-Re-running is safe: applied files are recorded in table `goghi_schema_migrations` and skipped. A DB that already has data but no record is refused. Do **not** use `--force` unless you want duplicate seed data (the message seed is not idempotent).
+Re-running is safe: applied files are recorded in table `goghi_schema_migrations` and skipped. Do **not** use `-force` unless you want duplicate seed data (the message seed is not idempotent).
 
 ## 5. Put the URLs in the hosting platform
 

@@ -1,0 +1,1 @@
+ALTER TABLE image_embeddings ENABLE ROW LEVEL SECURITY;
