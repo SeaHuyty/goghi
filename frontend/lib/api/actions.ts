@@ -96,7 +96,10 @@ export async function startConversation(otherUserId: string): Promise<string> {
 }
 
 export async function sendMessage(conversationId: string, content: string): Promise<Message> {
-  return postMessage(conversationId, content.trim());
+  const sent = await postMessage(conversationId, content.trim());
+  // the conversation list (last message, order) lives in the messages layout beside the open chat
+  revalidatePath("/messages", "layout");
+  return sent;
 }
 
 export async function addComment(

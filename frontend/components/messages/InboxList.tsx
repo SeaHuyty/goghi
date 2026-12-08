@@ -1,26 +1,38 @@
+"use client";
+
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { ConversationWithUser } from "@/lib/types";
 import { Avatar } from "@/components/ui/Avatar";
 import { TimeAgo } from "@/components/ui/TimeAgo";
 
+/** The conversation list. The open chat is highlighted, and counts as read (opening it marks it read on the server). */
 export function InboxList({ conversations, me }: { conversations: ConversationWithUser[]; me: string }) {
+  const pathname = usePathname();
+  const activeId = pathname?.startsWith("/messages/") ? pathname.split("/")[2] : null;
+
   return (
-    <ul className="flex flex-col gap-3">
+    <ul className="flex flex-col">
       {conversations.map((c) => {
-        const unread = c.unread_count > 0;
+        const active = c.id === activeId;
+        const unread = c.unread_count > 0 && !active;
         const last = c.last_message;
         const preview = last ? `${last.sender_id === me ? "You: " : ""}${last.content}` : "No messages yet";
         return (
           <li
             key={c.id}
-            className={`relative flex items-center gap-3 border-[length:var(--stroke)] border-ink bg-card py-2.5 pr-3 transition-transform focus-within:-translate-x-0.5 focus-within:-translate-y-0.5 hover:-translate-x-0.5 hover:-translate-y-0.5 hover:shadow-brut-sm motion-reduce:transition-none ${
-              unread ? "border-l-[10px] pl-2 shadow-brut-sm" : "pl-3"
-            }`}
+            className={`relative flex items-center gap-3 border-b-2 border-grey-200 py-3 pr-4 transition-colors hover:bg-grey-50 focus-within:bg-grey-50 motion-reduce:transition-none ${
+              active ? "bg-grey-200 hover:bg-grey-200" : ""
+            } ${unread || active ? "border-l-[6px] border-l-ink pl-3" : "pl-[1.125rem]"}`}
           >
             <Link href={`/profile/${c.other.id}`} aria-label={`${c.other.name}’s profile`} className="relative z-10 shrink-0 rounded-full">
               <Avatar author={c.other} />
             </Link>
-            <Link href={`/messages/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']">
+            <Link
+              href={`/messages/${c.id}`}
+              aria-current={active ? "page" : undefined}
+              className="flex min-w-0 flex-1 items-center gap-3 after:absolute after:inset-0 after:content-['']"
+            >
               <div className="min-w-0 flex-1 leading-tight">
                 <div className="flex items-baseline gap-2">
                   <p className={`truncate text-sm ${unread ? "font-bold" : "font-semibold"}`}>{c.other.name}</p>

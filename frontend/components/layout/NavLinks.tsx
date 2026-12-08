@@ -16,8 +16,8 @@ const links = [
   { href: "/messages", label: "Messages", Icon: SendIcon },
 ];
 
-// Desktop/tablet header: Messages is the bottom-right bubble there, so it isn't repeated here.
-const headerLinks = links.filter((l) => l.href !== "/messages");
+// Desktop/tablet header: every link, Messages included (the bottom-right bubble opens a quick popup).
+const headerLinks = links;
 
 // A post page belongs to the feed, so "Feed" stays highlighted there.
 const isActive = (pathname: string | null, href: string) =>
