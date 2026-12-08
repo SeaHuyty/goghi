@@ -1,0 +1,61 @@
+services:
+  search-service:
+    build:
+      context: ..
+    restart: unless-stopped
+    expose:
+      - "8086"
+    environment:
+      DATABASE_URL: ${SEARCH_SERVICE_VECTOR_DATABASE:?set SEARCH_SERVICE_VECTOR_DATABASE in .env}
+      JWT_SECRET: ${JWT_SECRET:?set JWT_SECRET in .env (same value as the other services)}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8086/health', timeout=2)"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+      start_period: 90s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:?set SITE_ADDRESS in .env, e.g. 54-206-73-103.sslip.io}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      search-service:
+        condition: service_healthy
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  nats:
+    image: nats:2.11-alpine
+    restart: unless-stopped
+    command: ["--jetstream", "--store_dir", "/data", "--http_port", "8222", "--auth", "${NATS_TOKEN:?set NATS_TOKEN in .env}"]
+    ports:
+      - "4222:4222"
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8222/healthz || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 5
+    volumes:
+      - nats-data:/data
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+volumes:
+  caddy-data:
+  caddy-config:
+  nats-data:
