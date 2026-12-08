@@ -61,18 +61,29 @@ func main() {
 	like.RegisterRoutes(mux, like.NewHandler(like.NewService(db), pub))
 	image.RegisterRoutes(mux, image.NewHandler(image.NewService(db)))
 
-	uploader, err := image.NewUploader(
-		envOr("UPLOAD_DIR", "uploads"),
-		envOr("SEED_UPLOAD_DIR", "services/post-service/internal/seed-images"),
-		envOr("PUBLIC_BASE_URL", "http://localhost:8081"),
-	)
+	var uploader *image.Uploader
+	r2, useR2, err := image.R2ConfigFromEnv(os.Getenv)
 	if err != nil {
 		log.Fatal(err)
 	}
+	if useR2 {
+		uploader = image.NewRemoteUploader(image.NewR2Store(r2), r2.PublicURL)
+		slog.Info("photo uploads go to R2", "bucket", r2.Bucket, "public_url", r2.PublicURL)
+	} else {
+		uploader, err = image.NewUploader(
+			envOr("UPLOAD_DIR", "uploads"),
+			envOr("SEED_UPLOAD_DIR", "services/post-service/internal/seed-images"),
+			envOr("PUBLIC_BASE_URL", "http://localhost:8081"),
+		)
+		if err != nil {
+			log.Fatal(err)
+		}
+	}
 	image.RegisterUploadRoutes(mux, uploader)
 
-	slog.Info("post-service listening", "port", 8081)
-	if err := http.ListenAndServe(":8081", obs.Middleware(signer.Middleware(auth.ReadsArePublic, mux))); err != nil {
+	port := envOr("PORT", "8081")
+	slog.Info("post-service listening", "port", port)
+	if err := http.ListenAndServe(":"+port, obs.Middleware(signer.Middleware(auth.ReadsArePublic, mux))); err != nil {
 		log.Fatal(err)
 	}
 }

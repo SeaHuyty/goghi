@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -28,6 +29,7 @@ type Uploader struct {
 	dir     string
 	seedDir string
 	baseURL string
+	remote  ObjectStore
 }
 
 func NewUploader(dir, seedDir, baseURL string) (*Uploader, error) {
@@ -35,6 +37,10 @@ func NewUploader(dir, seedDir, baseURL string) (*Uploader, error) {
 		return nil, err
 	}
 	return &Uploader{dir: dir, seedDir: seedDir, baseURL: strings.TrimRight(baseURL, "/")}, nil
+}
+
+func NewRemoteUploader(store ObjectStore, publicURL string) *Uploader {
+	return &Uploader{remote: store, baseURL: strings.TrimRight(publicURL, "/")}
 }
 
 func RegisterUploadRoutes(mux *http.ServeMux, u *Uploader) {
@@ -69,14 +75,21 @@ func (u *Uploader) Upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	ext, ok := extensions[http.DetectContentType(data)]
+	contentType := http.DetectContentType(data)
+	ext, ok := extensions[contentType]
 	if !ok {
 		jsonutil.WriteError(w, http.StatusUnsupportedMediaType, "only JPEG, PNG, GIF and WebP images are allowed")
 		return
 	}
 
 	name := rand.Text() + ext
-	if err := os.WriteFile(filepath.Join(u.dir, name), data, 0o644); err != nil {
+	if u.remote != nil {
+		err = u.remote.Put(r.Context(), "uploads/"+name, contentType, data)
+	} else {
+		err = os.WriteFile(filepath.Join(u.dir, name), data, 0o644)
+	}
+	if err != nil {
+		slog.ErrorContext(r.Context(), "saving upload failed", "error", err)
 		jsonutil.WriteError(w, http.StatusInternalServerError, "internal server error")
 		return
 	}
@@ -87,6 +100,10 @@ func (u *Uploader) Serve(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("filename")
 	if !filenameRe.MatchString(name) {
 		http.NotFound(w, r)
+		return
+	}
+	if u.remote != nil {
+		http.Redirect(w, r, u.baseURL+"/uploads/"+name, http.StatusMovedPermanently)
 		return
 	}
 	w.Header().Set("X-Content-Type-Options", "nosniff")
