@@ -21,7 +21,7 @@ const ExpandIcon = ({ className = "size-4" }: { className?: string }) => (
 );
 
 /**
- * A small Messages pill pinned to the bottom-right of every signed-in page, like Instagram's.
+ * A small Messages pill in the bottom-right corner dock of every signed-in page, like Instagram's.
  * It opens a compact inbox and chat; the expand button goes to the full-screen /messages page.
  * Phones already have Messages in the tab bar, so the dock is hidden there.
  */
@@ -91,7 +91,7 @@ export function MessageDock() {
   const fullHref = open ? `/messages/${open.id}` : "/messages";
 
   return (
-    <div className="fixed bottom-4 right-4 z-40 hidden flex-col items-end gap-3 sm:flex">
+    <div className="hidden flex-col items-end gap-3 sm:flex">
       {expanded && (
         <div
           ref={panel}

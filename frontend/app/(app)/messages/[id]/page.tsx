@@ -25,7 +25,7 @@ async function ThreadLoader({ params }: { params: PageProps<"/messages/[id]">["p
   return (
     <>
       <div className="nb-ink on-ink flex items-center gap-3 border-b-[length:var(--stroke)] border-ink px-3 py-3">
-        <Link href="/messages" aria-label="Back to messages" className="nb-btn size-9 shrink-0">
+        <Link href="/messages" aria-label="Back to messages" className="nb-btn size-9 shrink-0 md:hidden">
           <BackIcon />
         </Link>
         {user ? (
@@ -70,14 +70,10 @@ function ThreadSkeleton() {
 
 export default function ConversationPage(props: PageProps<"/messages/[id]">) {
   return (
-    <>
-      <main id="main" className="mx-auto w-full max-w-xl px-4 pb-28 pt-6 sm:pb-6">
-        <div className="nb-card flex h-[calc(100svh-13rem)] min-h-[26rem] flex-col overflow-hidden sm:h-[calc(100svh-9rem)]">
-          <Suspense fallback={<ThreadSkeleton />}>
-            <ThreadLoader params={props.params} />
-          </Suspense>
-        </div>
-      </main>
-    </>
+    <div className="flex min-h-0 flex-1 flex-col">
+      <Suspense fallback={<ThreadSkeleton />}>
+        <ThreadLoader params={props.params} />
+      </Suspense>
+    </div>
   );
 }
