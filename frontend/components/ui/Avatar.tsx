@@ -6,6 +6,7 @@ import * as notionists from "@dicebear/notionists";
 import type { Author } from "@/lib/types";
 
 const sizes = {
+  xs: "size-7",
   sm: "size-9",
   md: "size-11",
   xl: "size-24 sm:size-28",
