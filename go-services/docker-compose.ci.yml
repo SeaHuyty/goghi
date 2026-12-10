@@ -1,0 +1,25 @@
+# Override for CI: a throwaway Postgres, so tests never touch the cloud databases.
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_PASSWORD: ci
+    ports:
+      - "127.0.0.1:55432:5432"
+    configs:
+      - source: init-databases
+        target: /docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+configs:
+  init-databases:
+    content: |
+      CREATE DATABASE auth;
+      CREATE DATABASE "user";
+      CREATE DATABASE post;
+      CREATE DATABASE message;
+      CREATE DATABASE notification;

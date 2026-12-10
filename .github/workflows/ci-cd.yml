@@ -2,8 +2,7 @@ name: CI/CD
 
 on:
   push:
-    branches: ["**"]
-    tags: ["v*"]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
@@ -12,7 +11,7 @@ permissions:
 
 concurrency:
   group: ci-cd-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   go:
@@ -22,8 +21,8 @@ jobs:
       run:
         working-directory: go-services
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
         with:
           go-version-file: go-services/go.mod
           cache-dependency-path: go-services/go.sum
@@ -41,8 +40,8 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -51,31 +50,55 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
+  search:
+    name: Search service (lint, test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: search-service
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: search-service/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check app tests
+      - run: python -m pytest -q
+
   smoke:
     name: Compose smoke test
-    needs: [go, frontend]
+    needs: [go, frontend, search]
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_FILE: docker-compose.yml:docker-compose.ci.yml
     defaults:
       run:
         working-directory: go-services
     steps:
-      - uses: actions/checkout@v4
-      - name: Create .env from the example
-        env:
-          USER_SERVICE_DATABASE: ${{ secrets.USER_SERVICE_DATABASE }}
-          MESSAGE_SERVICE_DATABASE: ${{ secrets.MESSAGE_SERVICE_DATABASE }}
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go-services/go.mod
+          cache-dependency-path: go-services/go.sum
+      - name: Create .env for a throwaway Postgres
         run: |
-          : "${USER_SERVICE_DATABASE:?add the USER_SERVICE_DATABASE repository secret}"
-          : "${MESSAGE_SERVICE_DATABASE:?add the MESSAGE_SERVICE_DATABASE repository secret}"
-          grep -v '^\(USER\|MESSAGE\)_SERVICE_DATABASE=' .env.example > .env
-          printf 'USER_SERVICE_DATABASE=%s\nMESSAGE_SERVICE_DATABASE=%s\n' \
-            "$USER_SERVICE_DATABASE" "$MESSAGE_SERVICE_DATABASE" >> .env
+          grep -vE '^(AUTH|USER|POST|MESSAGE|NOTIFICATION)_SERVICE_DATABASE=' .env.example > .env
+          for svc in auth user post message notification; do
+            echo "${svc^^}_SERVICE_DATABASE=postgres://postgres:ci@postgres:5432/$svc?sslmode=disable" >> .env
+          done
+      - name: Start Postgres and run the migrations
+        run: |
+          docker compose up -d --wait postgres
+          for svc in auth user post message notification; do
+            DATABASE_URL="postgres://postgres:ci@localhost:55432/$svc?sslmode=disable" go run ./cmd/migrate -service "$svc"
+          done
       - name: Build and start the stack
-        run: docker compose up -d --build --wait --wait-timeout 300
+        run: docker compose up -d --build --wait --wait-timeout 300 frontend
       - name: Check every service
         run: |
-          for url in http://localhost:8081/health http://localhost:8082/health \
-                     http://localhost:8083/health http://localhost:3000/; do
+          for url in http://localhost:{8081,8082,8083,8084,8085}/health http://localhost:3000/; do
             echo "GET $url"; curl -fsS -o /dev/null "$url"
           done
       - name: Check the pages
@@ -131,134 +154,34 @@ jobs:
         if: always()
         run: docker compose down -v
 
-  publish:
-    name: Push ${{ matrix.name }} to Docker Hub
-    needs: smoke
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
-    runs-on: ubuntu-latest
-    env:
-      HUB_READY: ${{ secrets.DOCKERHUB_USERNAME != '' && secrets.DOCKERHUB_TOKEN != '' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: post-service
-            context: go-services
-            file: go-services/services/post-service/Dockerfile
-          - name: user-service
-            context: go-services
-            file: go-services/services/user-service/Dockerfile
-          - name: message-service
-            context: go-services
-            file: go-services/services/message-service/Dockerfile
-          - name: auth-service
-            context: go-services
-            file: go-services/services/auth-service/Dockerfile
-          - name: notification-service
-            context: go-services
-            file: go-services/services/notification-service/Dockerfile
-          - name: frontend
-            context: frontend
-            file: frontend/Dockerfile
-    steps:
-      - name: Docker Hub secrets missing, skipping the push
-        if: env.HUB_READY != 'true'
-        run: echo "::notice title=Docker Hub push skipped::Add the DOCKERHUB_USERNAME and DOCKERHUB_TOKEN repository secrets to push the ${{ matrix.name }} image."
-      - uses: actions/checkout@v4
-        if: env.HUB_READY == 'true'
-      - uses: docker/setup-buildx-action@v3
-        if: env.HUB_READY == 'true'
-      - uses: docker/login-action@v3
-        if: env.HUB_READY == 'true'
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: Image tags
-        if: env.HUB_READY == 'true'
-        id: meta
-        uses: docker/metadata-action@v5
-        with:
-          images: ${{ secrets.DOCKERHUB_USERNAME }}/goghi-${{ matrix.name }}
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,format=short
-            type=semver,pattern={{version}}
-      - uses: docker/build-push-action@v6
-        if: env.HUB_READY == 'true'
-        with:
-          context: ${{ matrix.context }}
-          file: ${{ matrix.file }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
-
   deploy:
-    name: Deploy (Render, Koyeb, Railway)
-    needs: publish
+    name: Deploy Go services (Render)
+    needs: smoke
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
-    env:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
-      - name: Image tag
-        run: echo "TAG=sha-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
-
-      - name: user-service -> Render (deploy hook)
+      # Vercel deploys the frontend from Git by itself; EC2 (search-service, NATS) is updated by hand.
+      - name: Trigger the Render deploy hooks
         env:
           HOOK_USER: ${{ secrets.RENDER_DEPLOY_HOOK_USER_SERVICE }}
+          HOOK_POST: ${{ secrets.RENDER_DEPLOY_HOOK_POST_SERVICE }}
           HOOK_MESSAGE: ${{ secrets.RENDER_DEPLOY_HOOK_MESSAGE_SERVICE }}
+          HOOK_AUTH: ${{ secrets.RENDER_DEPLOY_HOOK_AUTH_SERVICE }}
+          HOOK_NOTIFICATION: ${{ secrets.RENDER_DEPLOY_HOOK_NOTIFICATION_SERVICE }}
         run: |
-          deploy() {
-            local svc=$1 hook=$2 img code
+          status=0
+          for svc in user post message auth notification; do
+            var="HOOK_${svc^^}"; hook="${!var}"
             if [ -z "$hook" ]; then
-              echo "::notice title=Render skipped ($svc)::Secret RENDER_DEPLOY_HOOK_${3} is not set."
-              return 0
+              echo "::warning title=Render skipped ($svc-service)::Secret RENDER_DEPLOY_HOOK_${svc^^}_SERVICE is not set."
+              continue
             fi
-            img="docker.io%2F${DOCKERHUB_USERNAME}%2Fgoghi-${svc}%3A${TAG}"
-            code=$(curl -sS -o /tmp/render.json -w '%{http_code}' -X POST "${hook}&imgURL=${img}")
-            if [ "$code" = "400" ]; then
-              echo "::warning title=Render ($svc)::imgURL rejected (image URL in Render differs?). Deploying the configured tag instead."
-              code=$(curl -sS -o /tmp/render.json -w '%{http_code}' -X POST "$hook")
-            fi
-            echo "Render ($svc) answered HTTP $code: $(cat /tmp/render.json)"
-            case "$code" in 200|201|202) ;; *) return 1 ;; esac
-          }
-          deploy user-service "$HOOK_USER" USER_SERVICE
-          if [ -n "$HOOK_MESSAGE" ]; then deploy message-service "$HOOK_MESSAGE" MESSAGE_SERVICE; fi
-
-      - name: post-service -> Koyeb (CLI)
-        if: ${{ !cancelled() }}
-        env:
-          KOYEB_TOKEN: ${{ secrets.KOYEB_TOKEN }}
-          KOYEB_SERVICE: ${{ vars.KOYEB_SERVICE || 'goghi/post-service' }}
-        run: |
-          if [ -z "$KOYEB_TOKEN" ]; then
-            echo "::notice title=Koyeb skipped::Secret KOYEB_TOKEN is not set."
-            exit 0
-          fi
-          curl -fsSL https://raw.githubusercontent.com/koyeb/koyeb-cli/master/install.sh | sh
-          koyeb="$HOME/.koyeb/bin/koyeb"
-          "$koyeb" version
-          image="docker.io/${DOCKERHUB_USERNAME}/goghi-post-service:${TAG}"
-          if ! "$koyeb" services update "$KOYEB_SERVICE" --docker "$image" --wait --wait-timeout 8m --token "$KOYEB_TOKEN"; then
-            echo "::warning title=Koyeb::Update to $image failed. Redeploying the service's current image instead."
-            "$koyeb" services redeploy "$KOYEB_SERVICE" --wait --wait-timeout 8m --token "$KOYEB_TOKEN"
-          fi
-
-      - name: message-service -> Railway (CLI)
-        if: ${{ !cancelled() }}
-        env:
-          RAILWAY_TOKEN: ${{ secrets.RAILWAY_TOKEN }}
-          RAILWAY_SERVICE: ${{ vars.RAILWAY_SERVICE || 'message-service' }}
-        run: |
-          if [ -z "$RAILWAY_TOKEN" ]; then
-            echo "::notice title=Railway skipped::Secret RAILWAY_TOKEN is not set."
-            exit 0
-          fi
-          npx -y @railway/cli@latest redeploy --service "$RAILWAY_SERVICE" --yes
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "$hook" || true)
+            echo "$svc-service: HTTP $code"
+            case "$code" in 2??) ;; *) echo "::error title=Render ($svc-service)::Deploy hook answered HTTP $code"; status=1 ;; esac
+          done
+          exit $status
 
       - name: Smoke test public /health URLs
         if: ${{ !cancelled() }}
@@ -266,6 +189,9 @@ jobs:
           USER_SERVICE_URL: ${{ vars.USER_SERVICE_URL || secrets.USER_SERVICE_URL }}
           POST_SERVICE_URL: ${{ vars.POST_SERVICE_URL || secrets.POST_SERVICE_URL }}
           MESSAGE_SERVICE_URL: ${{ vars.MESSAGE_SERVICE_URL || secrets.MESSAGE_SERVICE_URL }}
+          AUTH_SERVICE_URL: ${{ vars.AUTH_SERVICE_URL || secrets.AUTH_SERVICE_URL }}
+          NOTIFICATION_SERVICE_URL: ${{ vars.NOTIFICATION_SERVICE_URL || secrets.NOTIFICATION_SERVICE_URL }}
+          SEARCH_SERVICE_URL: ${{ vars.SEARCH_SERVICE_URL || secrets.SEARCH_SERVICE_URL }}
           FRONTEND_URL: ${{ vars.FRONTEND_URL || secrets.FRONTEND_URL }}
         run: |
           check() {
@@ -281,7 +207,9 @@ jobs:
           }
           pids=()
           for pair in "user-service|$USER_SERVICE_URL|/health" "post-service|$POST_SERVICE_URL|/health" \
-                      "message-service|$MESSAGE_SERVICE_URL|/health" "frontend|$FRONTEND_URL|/"; do
+                      "message-service|$MESSAGE_SERVICE_URL|/health" "auth-service|$AUTH_SERVICE_URL|/health" \
+                      "notification-service|$NOTIFICATION_SERVICE_URL|/health" \
+                      "search-service|$SEARCH_SERVICE_URL|/health" "frontend|$FRONTEND_URL|/"; do
             IFS='|' read -r name url path <<< "$pair"
             if [ -z "$url" ]; then
               echo "::notice title=Smoke test skipped::No URL for $name (add the repository variable)."

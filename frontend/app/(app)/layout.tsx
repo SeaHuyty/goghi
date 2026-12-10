@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { Header } from "@/components/layout/Header";
 import { MessageDock } from "@/components/messages/MessageDock";
 import { MotionProviders } from "@/components/motion/Providers";
@@ -11,7 +12,11 @@ export default function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <MotionProviders>
       <PostFlightProvider
-        dock={<MessageDock />}
+        dock={
+          <Suspense fallback={null}>
+            <MessageDock />
+          </Suspense>
+        }
       >
         <Header />
         {children}
