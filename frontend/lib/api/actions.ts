@@ -9,7 +9,7 @@ import { openConversation, postMessage } from "./messages";
 import { parseMusicUrl } from "../music";
 import { createComment, createPost, deletePost, deleteRepost, getPost, likePost, unlikePost, uploadFile } from "./posts";
 import { getCurrentUser, getCurrentUserId } from "./session";
-import { getUser, toAuthor } from "./users";
+import { getUser, toAuthor, updateUser } from "./users";
 import { ApiError } from "./http";
 import { markAllNotificationsRead } from "./notifications";
 
@@ -30,6 +30,38 @@ export async function uploadImage(formData: FormData): Promise<string> {
   const file = formData.get("file");
   if (!(file instanceof File)) throw new Error("No file to upload.");
   return uploadFile(file);
+}
+
+export type ProfileState = { error?: string; saved?: boolean } | null;
+
+const MAX_PHOTO = 5 * 1024 * 1024;
+const PHOTO_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"];
+
+/** Saves name, bio and photo for the logged-in user. `remove_photo=1` goes back to the illustrated avatar. */
+export async function updateProfile(_prev: ProfileState, formData: FormData): Promise<ProfileState> {
+  const name = String(formData.get("name") ?? "").trim();
+  const bio = String(formData.get("bio") ?? "").trim();
+  if (name.length < 2 || name.length > 60) return { error: "Name must be 2 to 60 characters." };
+  if (bio.length > 300) return { error: "Bio can be up to 300 characters." };
+
+  const photo = formData.get("photo");
+  const hasPhoto = photo instanceof File && photo.size > 0;
+  if (hasPhoto && (!PHOTO_TYPES.includes(photo.type) || photo.size > MAX_PHOTO)) {
+    return { error: "Use a JPEG, PNG, GIF or WebP photo up to 5 MB." };
+  }
+
+  try {
+    const me = await getCurrentUser();
+    let imageUrl = me.image_url ?? "";
+    if (formData.get("remove_photo") === "1") imageUrl = "";
+    if (hasPhoto) imageUrl = await uploadFile(photo);
+    await updateUser(me.id, { name, bio, image_url: imageUrl, email: me.email });
+  } catch (e) {
+    if (e instanceof ApiError && e.status < 500) return { error: e.message };
+    return { error: "Could not save your profile. Try again." };
+  }
+  revalidatePath("/", "layout");
+  return { saved: true };
 }
 
 function revalidatePosts() {

@@ -14,7 +14,7 @@ export function ExploreSearchView({ query = "" }: { query?: string }) {
     <Form action="/explore" role="search" className="mb-6">
       <label className="nb-input flex h-12 items-center gap-2.5 overflow-hidden pl-4 pr-1.5 focus-within:shadow-brut">
         <SearchIcon className="size-5 shrink-0" />
-        <span className="sr-only">Search photos</span>
+        <span className="sr-only">Search photos and people</span>
         <input
           key={query}
           type="search"

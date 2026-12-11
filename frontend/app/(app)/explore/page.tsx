@@ -4,10 +4,13 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { ExploreSearch, ExploreSearchView } from "@/components/explore/ExploreSearch";
 import { ImageGrid } from "@/components/explore/ImageGrid";
+import { PeopleResults } from "@/components/explore/PeopleResults";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeading } from "@/components/ui/PageHeading";
 import { getRandomTiles, searchTiles, type ExploreTile } from "@/lib/api/explore";
 import { ApiError } from "@/lib/api/http";
+import { searchUsers } from "@/lib/api/users";
+import type { Author } from "@/lib/types";
 import { cleanQuery } from "@/lib/search";
 
 export const metadata: Metadata = { title: "Explore · Goghi" };
@@ -28,8 +31,14 @@ async function GridLoader({ searchParams }: { searchParams: SearchParams }) {
   await connection();
 
   let tiles: ExploreTile[];
+  let people: Author[] = [];
   try {
-    tiles = query ? await searchTiles(query) : await getRandomTiles();
+    if (query) {
+      // People search is best-effort: if user-service is down, photo results still show.
+      [tiles, people] = await Promise.all([searchTiles(query), searchUsers(query).catch(() => [])]);
+    } else {
+      tiles = await getRandomTiles();
+    }
   } catch (e) {
     // A 401 already redirected to login inside request(); anything else means a service is down.
     if (!(e instanceof ApiError)) throw e;
@@ -60,16 +69,20 @@ async function GridLoader({ searchParams }: { searchParams: SearchParams }) {
 
   if (tiles.length === 0) {
     return (
-      <div className="nb-card">
-        <EmptyState doodle="reading" title="No matching photos">
-          Nothing matched “{query}”. Try other words, or describe the scene more simply.
-        </EmptyState>
-      </div>
+      <>
+        <PeopleResults people={people} />
+        <div className="nb-card">
+          <EmptyState doodle="reading" title="No matching photos">
+            Nothing matched “{query}”. Try other words, or describe the scene more simply.
+          </EmptyState>
+        </div>
+      </>
     );
   }
 
   return (
     <>
+      <PeopleResults people={people} />
       <Bar>
         We found {tiles.length} {tiles.length === 1 ? "post" : "posts"}
       </Bar>

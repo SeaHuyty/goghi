@@ -37,3 +37,10 @@ type CredentialsInput struct {
 	Email    string `json:"email"`
 	Password string `json:"password"`
 }
+
+// UserSummary is the public subset of a user returned by search (no email or bio).
+type UserSummary struct {
+	ID       string `json:"id"`
+	Name     string `json:"name"`
+	ImageURL string `json:"image_url"`
+}
