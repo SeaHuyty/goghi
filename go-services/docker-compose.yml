@@ -140,6 +140,11 @@ services:
     environment:
       <<: *auth-env
       DATABASE_URL: ${SEARCH_SERVICE_VECTOR_DATABASE:?set SEARCH_SERVICE_VECTOR_DATABASE in .env}
+      NATS_URL: nats://nats:4222
+      R2_PUBLIC_URL: ${R2_PUBLIC_URL:-}
+    depends_on:
+      nats:
+        condition: service_healthy
 
   frontend:
     image: ${DOCKERHUB_USERNAME:-goghi}/goghi-frontend:${TAG:-latest}

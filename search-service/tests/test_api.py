@@ -91,7 +91,7 @@ def test_valid_token_is_accepted(fakes):
 
 
 def signed(secret=SECRET, **claims):
-    base = {"sub": "u", "iss": "goghi-auth", "exp": int(time.time()) + 60}
+    base = {"sub": "u", "iss": "goghi-auth", "exp": int(time.time()) + 3600}
     base.update(claims)
     return "Bearer " + jwt.encode({k: v for k, v in base.items() if v is not None}, secret, algorithm="HS256")
 

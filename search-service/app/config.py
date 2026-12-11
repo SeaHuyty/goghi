@@ -2,12 +2,15 @@ import os
 from dataclasses import dataclass
 
 TEXT_MODEL = "clip-ViT-B-32-multilingual-v1"
+IMAGE_MODEL = "sentence-transformers/clip-ViT-B-32"
 
 
 @dataclass(frozen=True)
 class Settings:
     database_url: str
     jwt_secret: str
+    nats_url: str = ""
+    image_base_url: str = ""
     text_model: str = TEXT_MODEL
     max_results: int = 20
     min_margin: float = 0.045
@@ -24,6 +27,8 @@ class Settings:
         return cls(
             database_url=database_url,
             jwt_secret=jwt_secret,
+            nats_url=os.environ.get("NATS_URL", ""),
+            image_base_url=os.environ.get("R2_PUBLIC_URL", ""),
             text_model=os.environ.get("TEXT_MODEL", TEXT_MODEL),
             min_margin=float(os.environ.get("MIN_MARGIN", cls.min_margin)),
         )

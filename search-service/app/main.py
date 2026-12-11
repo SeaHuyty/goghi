@@ -1,9 +1,10 @@
+import asyncio
 import logging
 import re
 import time
 import uuid
-from collections.abc import Callable
-from contextlib import asynccontextmanager
+from collections.abc import Callable, Coroutine
+from contextlib import asynccontextmanager, suppress
 from typing import Protocol
 
 import numpy as np
@@ -39,6 +40,7 @@ def create_app(
     settings: Settings,
     make_encoder: Callable[[], Encoder],
     make_store: Callable[[], Searcher],
+    run_indexer: Callable[[Searcher], Coroutine] | None = None,
 ) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -49,7 +51,12 @@ def create_app(
             "model": settings.text_model,
             "startup_ms": round((time.perf_counter() - started) * 1000),
         }})
+        indexer = asyncio.create_task(run_indexer(app.state.store)) if run_indexer else None
         yield
+        if indexer:
+            indexer.cancel()
+            with suppress(asyncio.CancelledError):
+                await indexer
         app.state.store.close()
 
     app = FastAPI(title="search-service", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
@@ -133,8 +140,23 @@ def build() -> FastAPI:
     from app.encoder import TextEncoder
     from app.store import Store
 
+    run_indexer = None
+    if settings.nats_url and settings.image_base_url:
+        from app import indexer
+        from app.config import IMAGE_MODEL
+        from app.images import ImageEncoder
+
+        def run_indexer(store: Store):
+            return indexer.run(
+                settings.nats_url,
+                indexer.Indexer(store, settings.image_base_url, lambda: ImageEncoder(IMAGE_MODEL)),
+            )
+    else:
+        log.warning("NATS_URL or R2_PUBLIC_URL not set: new images will not be indexed")
+
     return create_app(
         settings,
         make_encoder=lambda: TextEncoder(settings.text_model),
         make_store=lambda: Store(settings.database_url),
+        run_indexer=run_indexer,
     )

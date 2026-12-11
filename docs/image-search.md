@@ -109,7 +109,15 @@ The seed script runs once and writes to all three stores. At query time the fron
 | Auth | Same rule as post-service (`auth.ReadsArePublic`): `GET /search` is public. If a token is sent, verify it with PyJWT: HS256, shared `JWT_SECRET`, `iss` = `goghi-auth` |
 | Ops | Port 8086 (8081–8085 taken), `/health`, JSON request logs with `X-Request-ID`, Compose services `search-service` and `postgres-search-service`. Prometheus `/metrics` and the CI job come later |
 
-The image encoder is needed only to produce `embeddings.sql`. At runtime search-service loads only the text encoder, baked into its Docker image so nobody downloads it at startup.
+Both encoders are baked into the Docker image. The text encoder loads at startup; the image encoder loads when the first new image arrives.
+
+## Indexing new images
+
+1. post-service saves a post's images and publishes one `events.image.added` event (post ID, image IDs and URLs) on the `GOGHI_EVENTS` stream.
+2. search-service reads it with the durable consumer `search-service`, downloads each image, embeds it and inserts the row. Failures are retried up to 10 times.
+3. It downloads only `<R2_PUBLIC_URL>/uploads/…`, because image URLs come from users. Without `NATS_URL` and `R2_PUBLIC_URL`, search works but indexing is off.
+
+To index anything that was missed, run `python -m app.backfill --env ../go-services/.env` in `search-service/` (`--dry-run` only counts).
 
 ## Changes to existing services
 
@@ -121,4 +129,4 @@ The image encoder is needed only to produce `embeddings.sql`. At runtime search-
 
 ## Open questions
 
-- New posts created after seeding are not indexed. Later, post-service can publish an `image.added` event on NATS for search-service to embed.
+- Deleting a post or image leaves its embedding behind. The frontend drops such results, but they still use up result slots.

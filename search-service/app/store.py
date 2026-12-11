@@ -41,6 +41,23 @@ class Store:
         with self._pool.connection() as conn:
             conn.execute("SELECT 1")
 
+    def has(self, image_id: str) -> bool:
+        with self._pool.connection() as conn:
+            row = conn.execute("SELECT 1 FROM image_embeddings WHERE image_id = %s", (image_id,)).fetchone()
+        return row is not None
+
+    def image_ids(self) -> set[str]:
+        with self._pool.connection() as conn:
+            return {r[0] for r in conn.execute("SELECT image_id::text FROM image_embeddings")}
+
+    def add(self, image_id: str, post_id: str, embedding: np.ndarray) -> None:
+        with self._pool.connection() as conn:
+            conn.execute(
+                "INSERT INTO image_embeddings (image_id, post_id, embedding) VALUES (%s, %s, %s)"
+                " ON CONFLICT (image_id) DO NOTHING",
+                (image_id, post_id, embedding),
+            )
+
     def search(self, query: np.ndarray, limit: int, min_margin: float) -> list[Match]:
         with self._pool.connection() as conn:
             rows = conn.execute(

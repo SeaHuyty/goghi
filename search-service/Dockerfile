@@ -10,8 +10,9 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -r requirements.txt
 
-# Bake the text encoder into the image so startup never downloads it.
+# Bake both encoders into the image so nothing is downloaded at runtime.
 RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('clip-ViT-B-32-multilingual-v1')"
+RUN python -c "from transformers import CLIPImageProcessor as P, CLIPVisionModelWithProjection as M; a = ('sentence-transformers/clip-ViT-B-32',); P.from_pretrained(*a, subfolder='0_CLIPModel'); M.from_pretrained(*a, subfolder='0_CLIPModel')"
 
 ENV HF_HUB_OFFLINE=1 \
     TRANSFORMERS_OFFLINE=1
