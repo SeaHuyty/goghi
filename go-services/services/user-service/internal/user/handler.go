@@ -20,6 +20,7 @@ func NewHandler(svc *Service, internalToken string) *Handler {
 
 func RegisterRoutes(mux *http.ServeMux, h *Handler) {
 	mux.HandleFunc("POST /users", h.Create)
+	mux.HandleFunc("GET /users/search", h.Search)
 	mux.HandleFunc("GET /users/{id}", h.Get)
 	mux.HandleFunc("PUT /users/{id}", h.Update)
 	mux.HandleFunc("DELETE /users/{id}", h.Delete)
@@ -53,6 +54,20 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	jsonutil.WriteJSON(w, http.StatusCreated, u)
+}
+
+func (h *Handler) Search(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query().Get("q")
+	if len(q) > 200 {
+		jsonutil.WriteError(w, http.StatusBadRequest, "query too long")
+		return
+	}
+	users, err := h.svc.Search(r.Context(), q)
+	if err != nil {
+		writeServiceError(w, err)
+		return
+	}
+	jsonutil.WriteJSON(w, http.StatusOK, map[string]any{"results": users})
 }
 
 func (h *Handler) Get(w http.ResponseWriter, r *http.Request) {

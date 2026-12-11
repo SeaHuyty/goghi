@@ -61,6 +61,38 @@ func (s *Service) Get(ctx context.Context, id string) (*User, error) {
 	return &u, nil
 }
 
+const maxSearchResults = 20
+
+var likeEscaper = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`)
+
+// Search returns users whose name contains q (case-insensitive), names that start with q first.
+func (s *Service) Search(ctx context.Context, q string) ([]UserSummary, error) {
+	q = strings.TrimSpace(q)
+	if q == "" {
+		return []UserSummary{}, nil
+	}
+	esc := likeEscaper.Replace(q)
+	rows, err := s.db.QueryContext(ctx,
+		`SELECT id, name, COALESCE(image_url, '') FROM users
+		 WHERE name ILIKE '%' || $1 || '%'
+		 ORDER BY (name ILIKE $1 || '%') DESC, name
+		 LIMIT $2`, esc, maxSearchResults)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []UserSummary{}
+	for rows.Next() {
+		var u UserSummary
+		if err := rows.Scan(&u.ID, &u.Name, &u.ImageURL); err != nil {
+			return nil, err
+		}
+		out = append(out, u)
+	}
+	return out, rows.Err()
+}
+
 func (s *Service) Update(ctx context.Context, id string, in UserInput) (*User, error) {
 	in.Name = strings.TrimSpace(in.Name)
 	in.Email = strings.ToLower(strings.TrimSpace(in.Email))

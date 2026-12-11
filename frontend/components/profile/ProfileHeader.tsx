@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { Profile } from "@/lib/types";
+import type { Profile, User } from "@/lib/types";
+import { EditProfile } from "@/components/profile/EditProfile";
 import { Avatar } from "@/components/ui/Avatar";
 import { LogoutIcon, PlusIcon } from "@/components/ui/Icons";
 import { logout } from "@/lib/api/auth-actions";
@@ -9,12 +10,13 @@ import { Tag } from "@/components/ui/Label";
 import { TitleBar } from "@/components/ui/Window";
 
 /**
- * The viewer's own profile actions; profile editing doesn't exist yet, so offer the actions that do.
+ * The viewer's own profile actions: edit profile, new post, and on phones log out.
  * On phones there is no avatar menu (the profile is a tab), so Log out lives here.
  */
-function OwnActions() {
+function OwnActions({ user }: { user: User }) {
   return (
     <>
+      <EditProfile user={user} />
       <form action={logout} className="sm:hidden">
         <button type="submit" className="nb-btn px-3 py-2 text-xs" aria-label="Log out">
           <LogoutIcon className="size-4" />
@@ -66,7 +68,7 @@ export function ProfileHeader({
           <div className="relative z-10 rounded-full bg-card p-1">
             <Avatar author={user} size="xl" ring />
           </div>
-          <div className="relative z-10 flex items-start gap-2">{actions ?? <OwnActions />}</div>
+          <div className="relative z-10 flex items-start gap-2">{actions ?? <OwnActions user={user} />}</div>
         </div>
 
         <div className="mt-4 leading-tight">
