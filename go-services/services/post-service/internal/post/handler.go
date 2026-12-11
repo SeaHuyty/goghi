@@ -6,6 +6,7 @@ import (
 	"github.com/SeaHuyty/goghi/internal/auth"
 	"github.com/SeaHuyty/goghi/internal/events"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/common"
+	"github.com/SeaHuyty/goghi/services/post-service/internal/image"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/jsonutil"
 )
 
@@ -43,6 +44,9 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 		e := events.New(events.PostReposted, p.UserID, p.Original.UserID)
 		e.PostID = p.Original.ID
 		h.events.Publish(r.Context(), e)
+	}
+	if len(p.Images) > 0 {
+		h.events.Publish(r.Context(), image.AddedEvent(p.UserID, p.Images))
 	}
 	jsonutil.WriteJSON(w, http.StatusCreated, p)
 }

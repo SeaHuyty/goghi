@@ -21,6 +21,7 @@ const (
 	CommentReplied  = "comment.replied"
 	UserFollowed    = "user.followed"
 	PostReposted    = "post.reposted"
+	ImageAdded      = "image.added"
 	StreamName      = "GOGHI_EVENTS"
 	subjectPrefix   = "events."
 	streamSubjects  = subjectPrefix + ">"
@@ -35,6 +36,13 @@ type Event struct {
 	RecipientID string    `json:"recipient_id"`
 	PostID      string    `json:"post_id,omitempty"`
 	CommentID   string    `json:"comment_id,omitempty"`
+	Images      []Image   `json:"images,omitempty"`
+}
+
+// Image is one photo of an ImageAdded event. search-service embeds it for text search.
+type Image struct {
+	ID  string `json:"id"`
+	URL string `json:"url"`
 }
 
 func Subject(eventType string) string { return subjectPrefix + eventType }

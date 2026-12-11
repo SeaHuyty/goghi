@@ -5,16 +5,28 @@ import (
 	"strconv"
 
 	"github.com/SeaHuyty/goghi/internal/auth"
+	"github.com/SeaHuyty/goghi/internal/events"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/common"
 	"github.com/SeaHuyty/goghi/services/post-service/internal/jsonutil"
 )
 
 type Handler struct {
-	svc *Service
+	svc    *Service
+	events events.Publisher
 }
 
-func NewHandler(svc *Service) *Handler {
-	return &Handler{svc: svc}
+func NewHandler(svc *Service, pub events.Publisher) *Handler {
+	return &Handler{svc: svc, events: pub}
+}
+
+// AddedEvent tells search-service to index a post's new images. They must not be empty.
+func AddedEvent(actorID string, images []Image) events.Event {
+	e := events.New(events.ImageAdded, actorID, "")
+	e.PostID = images[0].PostID
+	for _, img := range images {
+		e.Images = append(e.Images, events.Image{ID: img.ID, URL: img.URL})
+	}
+	return e
 }
 
 func RegisterRoutes(mux *http.ServeMux, h *Handler) {
@@ -52,6 +64,7 @@ func (h *Handler) Add(w http.ResponseWriter, r *http.Request) {
 		common.WriteServiceError(w, err)
 		return
 	}
+	h.events.Publish(r.Context(), AddedEvent(auth.UserID(r.Context()), []Image{*img}))
 	jsonutil.WriteJSON(w, http.StatusCreated, img)
 }
 

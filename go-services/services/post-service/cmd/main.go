@@ -59,7 +59,7 @@ func main() {
 	post.RegisterRoutes(mux, post.NewHandler(post.NewService(db), pub))
 	comment.RegisterRoutes(mux, comment.NewHandler(comment.NewService(db), pub))
 	like.RegisterRoutes(mux, like.NewHandler(like.NewService(db), pub))
-	image.RegisterRoutes(mux, image.NewHandler(image.NewService(db)))
+	image.RegisterRoutes(mux, image.NewHandler(image.NewService(db), pub))
 
 	var uploader *image.Uploader
 	r2, useR2, err := image.R2ConfigFromEnv(os.Getenv)
